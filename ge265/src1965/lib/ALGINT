@@ -1,0 +1,27 @@
+100 BEGIN COMMENT JENSEN'S DEVICE (CALL-BY-NAME) SIMPSON INTEGRATION;
+110    REAL PROCEDURE SIMPSON(X, A, B, N, F);
+120       VALUE A, B, N;
+130       REAL X, A, B, F;
+140       INTEGER N;
+150    BEGIN
+160       REAL H, S;
+170       INTEGER I;
+180       H := (B - A) / N;
+190       X := A; S := F;
+200       X := B; S := S + F;
+210       FOR I := 1 STEP 1 UNTIL N - 1 DO
+220       BEGIN
+230          X := A + I * H;
+240          IF I - 2 * ENTIER(I / 2) = 0 THEN
+250             S := S + 2 * F
+260          ELSE
+270             S := S + 4 * F
+280       END;
+290       SIMPSON := S * H / 3
+300    END;
+310    REAL T;
+320    PRINT("ALGOL 60 JENSEN'S DEVICE (CALL-BY-NAME) INTEGRATION:");
+330    PRINT("INT(0..1) 4/(1+T^2) DT =", SIMPSON(T, 0, 1, 20, 4 / (1 + T * T)));
+340    PRINT("INT(0..PI) SIN(T) DT =", SIMPSON(T, 0, 3.14159, 20, SIN(T)));
+350    PRINT("INT(0..1) EXP(T) DT =", SIMPSON(T, 0, 1, 20, EXP(T)))
+360 END

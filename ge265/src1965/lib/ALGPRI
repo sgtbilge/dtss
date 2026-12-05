@@ -1,0 +1,34 @@
+100 BEGIN COMMENT 1965 DARTMOUTH ALGOL PRIME SIEVE & GOLDBACH CHECKER;
+110    INTEGER ARRAY P[2:100];
+120    INTEGER I, J, K, N;
+130    PRINT("PRIMES UP TO 100 (1965 DARTMOUTH ALGOL)");
+140    FOR I := 2 STEP 1 UNTIL 100 DO P[I] := 1;
+150    FOR I := 2 STEP 1 UNTIL 10 DO
+160       IF P[I] = 1 THEN
+170       BEGIN
+180          FOR J := I * I STEP I UNTIL 100 DO P[J] := 0
+190       END;
+200    K := 0;
+210    FOR I := 2 STEP 1 UNTIL 100 DO
+220       IF P[I] = 1 THEN
+230       BEGIN
+240          K := K + 1;
+250          PRINT(I, "");
+260          IF K - 5 * ENTIER(K / 5) = 0 THEN PRINT("")
+270       END;
+280    PRINT("");
+290    PRINT("GOLDBACH DECOMPOSITIONS (EVEN N = P + Q):");
+300    FOR N := 4 STEP 2 UNTIL 24 DO
+310    BEGIN
+320       FOR I := 2 STEP 1 UNTIL N / 2 DO
+330          IF P[I] = 1 THEN
+340          BEGIN
+350             IF P[N - I] = 1 THEN
+360             BEGIN
+370                PRINT(N, "=", I, "+", N - I);
+380                GOTO NEXTN
+390             END
+400          END;
+410       NEXTN:
+420    END
+430 END

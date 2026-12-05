@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dtss-emulator"
+version = "0.1.0"
+description = "Dartmouth Time-Sharing System (DTSS) emulators: bare-metal 1965 GE-265 and 1979/1980 SIMON shell"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["dtss*", "ge265*"]
+
+[tool.setuptools.package-data]
+ge265 = ["src1965/*", "src1965/lib/*", "src1965/tru/*"]

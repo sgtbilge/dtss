@@ -1,0 +1,18 @@
+100 BEGIN COMMENT 4TH-ORDER RUNGE-KUTTA ODE SOLVER (1965 DARTMOUTH ALGOL);
+110    REAL T, Y, V, H, K1, K2, K3, K4, L1, L2, L3, L4;
+120    INTEGER I;
+130    PRINT("RUNGE-KUTTA RK4: HARMONIC OSCILLATOR");
+140    PRINT("T", "RK4 Y(T)", "EXACT COS(T)", "ERROR");
+150    T := 0; Y := 1; V := 0; H := 0.2;
+160    FOR I := 0 STEP 1 UNTIL 15 DO
+170    BEGIN
+180       PRINT(T, Y, COS(T), ABS(Y - COS(T)));
+190       K1 := H * V;       L1 := -H * Y;
+200       K2 := H * (V + L1 / 2); L2 := -H * (Y + K1 / 2);
+210       K3 := H * (V + L2 / 2); L3 := -H * (Y + K2 / 2);
+220       K4 := H * (V + L3);     L4 := -H * (Y + K3);
+230       Y := Y + (K1 + 2 * K2 + 2 * K3 + K4) / 6;
+240       V := V + (L1 + 2 * L2 + 2 * L3 + L4) / 6;
+250       T := T + H
+260    END
+270 END

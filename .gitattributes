@@ -1,0 +1,7 @@
+# Normalize text files cleanly across platforms
+* text=auto
+
+# Preserve archival 1965 Dartmouth tape images & historical listings verbatim
+ge265/src1965/tru/*.TRU -text
+ge265/src1965/D30Exec.txt -text
+ge265/src1965/235ExecFree.txt -text

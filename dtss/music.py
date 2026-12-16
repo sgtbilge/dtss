@@ -328,7 +328,7 @@ def parse_script_score(text: str) -> ScriptScore:
             m = LINE_NUM_RE.match(raw)
             if m:
                 ln = m.group(2) if m.group(2) is not None else ""
-        ln = ln.split(";")[0].strip()
+        ln = ln.split(";")[0].split("!")[0].strip()
         if not ln or ln.startswith("*"):
             continue
 
@@ -780,7 +780,8 @@ class DartmouthSynthSession:
         return out_path, stats
 
     def _handle_command(self, line: str) -> bool:
-        parts = line.strip().split(None, 1)
+        cleaned = line.split(";")[0].split("!")[0].strip()
+        parts = cleaned.split(None, 1)
         if not parts:
             return True
         verb = parts[0].upper()

@@ -957,7 +957,7 @@ class TestBregmanElectronicMusicAndDDS(unittest.TestCase):
                 "RHYTHM 8 8 4 2",
                 "STORE MYSCORE",
                 "RENDER TEST_DDS",
-                "PLAY A4",
+                "PLAY A4 ! pure A440",
                 "BYE",
                 "OLD MYSCORE",
                 "LIST",

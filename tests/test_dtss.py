@@ -993,7 +993,7 @@ class TestDartmouthXPL(unittest.TestCase):
                 "BUILD",
                 "DECLARE I FIXED, S FIXED;",
                 "WRITE(56) = 0;",
-                "DO I = 0 TO 399;",
+                "DO I = 0 TO 1599;",
                 "   S = INT(1500.0 * SIN(6.2831853 * 440.0 * FLOATING(I) / 8000.0));",
                 "   WRITE(57) = S;",
                 "END;",
@@ -1010,8 +1010,8 @@ class TestDartmouthXPL(unittest.TestCase):
         self.assertIn("1:HELLO DARTMOUTH", out)
         self.assertIn("2:LINE TWO", out)
         self.assertIn("3:LINE THREE", out)
-        self.assertIn("DAC=400", out)
-        self.assertIn("400 SAMPLES (0.05 SEC, 8000 HZ)", out)
+        self.assertIn("DAC=1600", out)
+        self.assertIn("1600 SAMPLES (0.20 SEC, 8000 HZ)", out)
 
         dac_wav = Path(self.data_dir) / "audio" / "DXPL_OUT.wav"
         self.assertTrue(dac_wav.exists())
@@ -1019,7 +1019,7 @@ class TestDartmouthXPL(unittest.TestCase):
             self.assertEqual(wf.getnchannels(), 1)
             self.assertEqual(wf.getsampwidth(), 2)
             self.assertEqual(wf.getframerate(), 8000)
-            self.assertEqual(wf.getnframes(), 400)
+            self.assertEqual(wf.getnframes(), 1600)
 
 
 class TestBregmanElectronicMusicAndDDS(unittest.TestCase):

@@ -1347,6 +1347,8 @@ class XplInterpreter:
             return
         except _GotoSignal as g:
             raise XplError(f"undefined label '{g.label}'", g.line_no)
+        except KeyboardInterrupt:
+            raise DTSSInterrupt()
         finally:
             self._flush_all_channels()
 
@@ -1453,8 +1455,6 @@ class XplInterpreter:
 
     def _tick(self) -> None:
         self.steps += 1
-        if self.steps % 5000 == 0 and self.term.poll_break():
-            raise DTSSInterrupt()
         if self.steps > self.MAX_STEPS:
             raise XplError("execution step limit exceeded")
 

@@ -14,11 +14,15 @@ Implements:
 
 from __future__ import annotations
 
+import copy
 import datetime
 import math
 import random
 import re
+import shutil
+import subprocess
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from dtss.tty import DTSSInterrupt, Terminal
@@ -587,6 +591,12 @@ class ReadPortExpr:
 
 
 @dataclass
+class InputExpr:
+    channel: Optional[Any]
+    line: int
+
+
+@dataclass
 class UnaryExpr:
     op: str
     operand: Any
@@ -1125,6 +1135,14 @@ class XplParser:
             self.expect("PUNC", ")")
             return ReadPortExpr(port=port, line=t.line)
 
+        if t.kind == "KW" and t.value == "INPUT":
+            self.advance()
+            ch = None
+            if self.match("PUNC", "("):
+                ch = self.parse_expr()
+                self.expect("PUNC", ")")
+            return InputExpr(channel=ch, line=t.line)
+
         if t.kind == "KW" and t.value in ("FIXED", "FLOATING") and self.peek(1).kind == "PUNC" and self.peek(1).value == "(":
             self.advance()
             self.expect("PUNC", "(")
@@ -1251,12 +1269,17 @@ def _xpl_str(val: Any) -> str:
     return str(val)
 
 
+DDS_PORT_TIMBRES = (
+    "KLANG", "SING", "WIND", "BELL", "BRASS", "ORGAN", "CHIME", "SYNCLAV"
+)
+
 BUILTIN_NAMES = {
     "SUBSTR", "BYTE", "LENGTH", "SHL", "SHR", "ABS", "MIN", "MAX",
     "COREWORD", "COREBYTE", "DATE", "TIME", "CHR",
     "FIXED", "FLOATING", "STRING", "OCTAL", "HEX",
     "SIN", "COS", "TAN", "ATN", "ARCTAN", "EXP", "LOG", "LN",
     "SQR", "SQRT", "INT", "RND", "RANDOM",
+    "OPEN", "CLOSE", "MORE",
 }
 
 
@@ -1270,13 +1293,24 @@ class XplInterpreter:
         self,
         term: Terminal,
         input_fn: Optional[Callable[[str], str]] = None,
+        fs: Any = None,
+        user: Any = None,
+        current_catalog: Any = None,
+        current_catalog_path: str = "",
     ) -> None:
         self.term = term
         self.input_fn = input_fn if input_fn is not None else (lambda p="? ": term.readline(p, force_tty=True))
+        self.fs = fs
+        self.user = user
+        self.current_catalog = current_catalog
+        self.current_catalog_path = current_catalog_path
         self.steps = 0
         self.call_depth = 0
         self.input_tokens: List[str] = []
         self.core_mem: Dict[int, int] = {}
+        self.file_channels: Dict[int, Dict[str, Any]] = {}
+        self.dds_events: List[Any] = []
+        self.dac_samples: List[float] = []
         # Virtual ABLE / DDS hardware ports
         self.ports: Dict[int, int] = {
             0: 1,      # ABLE console status ready
@@ -1284,6 +1318,16 @@ class XplInterpreter:
             2: 440,    # DDS frequency register (Hz)
             3: 0,      # DDS timbre / FM index register
             4: 0,      # DDS envelope gate
+            # Dedicated ABLE/DDS Audio Bridge (ports 50..58):
+            50: 1,     # Voice (1..16)
+            51: 440,   # Frequency Hz (0 = rest)
+            52: 250,   # Duration ms
+            53: 0,     # Timbre preset ID (0..7)
+            54: 0,     # FM index * 10 (0 = preset default)
+            55: 0,     # Modulator ratio * 100 (0 = preset default)
+            56: 0,     # Gate (1 = queue note, 0 = clear note/DAC buffers)
+            57: 0,     # Direct 12-bit signed DAC sample (-2048..2047)
+            58: 0,     # Render & play (1 = render+play if TTY, 2 = render silent; READ(58) = samples)
         }
 
     def run(self, source: str) -> None:
@@ -1303,6 +1347,109 @@ class XplInterpreter:
             return
         except _GotoSignal as g:
             raise XplError(f"undefined label '{g.label}'", g.line_no)
+        finally:
+            self._flush_all_channels()
+
+    def _flush_channel(self, ch: int) -> None:
+        """Flush an open write/append DTSS catalog file channel to disk."""
+        entry = self.file_channels.get(ch)
+        if not entry or entry.get("mode") not in ("W", "A"):
+            return
+        if self.fs is None or self.user is None or self.current_catalog is None:
+            return
+        from dtss.fs import DTSSFile
+
+        fname = entry["name"]
+        lines = entry["lines"]
+        content = "\n".join(lines) + ("\n" if lines else "")
+        dtss_file = DTSSFile(
+            name=fname,
+            content=content,
+            system="DATA",
+            unprotected="RWAL",
+            protected="RWAL",
+            owner_user=self.user.user_number,
+        )
+        dtss_file.touch_modified()
+        self.current_catalog.entries[fname] = dtss_file
+        self.fs.save_disk()
+
+    def _flush_all_channels(self) -> None:
+        """Flush all open write channels and close every active channel."""
+        for ch in list(self.file_channels.keys()):
+            self._flush_channel(ch)
+        self.file_channels.clear()
+
+    def _dds_queue_note(self) -> None:
+        """Queue one DDS note event from virtual hardware ports 50..55."""
+        from dtss.music import ScriptEvent, TIMBRE_PRESETS
+
+        voice = max(1, min(16, int(self.ports.get(50, 1))))
+        freq_hz = max(0.0, float(self.ports.get(51, 0)))
+        dur_ms = max(10, min(10_000, int(self.ports.get(52, 250))))
+        preset_idx = int(self.ports.get(53, 0)) % len(DDS_PORT_TIMBRES)
+        patch = copy.deepcopy(TIMBRE_PRESETS[DDS_PORT_TIMBRES[preset_idx]])
+        fm_idx_x10 = int(self.ports.get(54, 0))
+        if fm_idx_x10 > 0:
+            patch.fm_index = fm_idx_x10 / 10.0
+        mod_x100 = int(self.ports.get(55, 0))
+        if mod_x100 > 0:
+            patch.mod_ratio = mod_x100 / 100.0
+        self.dds_events.append(
+            ScriptEvent(
+                voice=voice,
+                pitch_token=f"{freq_hz:.1f}HZ" if freq_hz > 0.0 else "R",
+                freq_hz=freq_hz,
+                rhythm_token=f"{dur_ms}MS",
+                duration_sec=dur_ms / 1000.0,
+                timbre=patch,
+            )
+        )
+
+    def _dds_render_audio(self, *, play: bool) -> None:
+        """Synthesize queued DDS events or raw 12-bit DAC samples to DXPL_OUT.wav."""
+        from dtss.music import ScriptScore, synthesize_score, write_wav
+
+        audio_dir = (
+            (self.fs.data_dir / "audio")
+            if self.fs is not None
+            else (Path.home() / ".dtss" / "audio")
+        )
+        out_path = audio_dir / "DXPL_OUT.wav"
+
+        if self.dds_events:
+            sr = 22050
+            score = ScriptScore(
+                title="DXPL DDS OUTPUT",
+                events=list(self.dds_events),
+            )
+            samples, _ = synthesize_score(score, sample_rate=sr)
+            write_wav(samples, out_path, sample_rate=sr)
+        elif self.dac_samples:
+            sr = 8000
+            samples = list(self.dac_samples)
+            write_wav(samples, out_path, sample_rate=sr)
+        else:
+            self.ports[58] = 0
+            self.term.writeln("DXPL DDS PORT(58): NO QUEUED NOTES OR DAC SAMPLES.")
+            return
+
+        self.ports[58] = len(samples)
+        dur = len(samples) / sr
+        self.term.writeln(
+            f"DXPL DDS AUDIO RENDERED: {len(samples)} SAMPLES ({dur:.2f} SEC, {sr} HZ) -> {out_path}"
+        )
+        if play and self.term.interactive:
+            player = (
+                shutil.which("afplay")
+                or shutil.which("aplay")
+                or shutil.which("paplay")
+            )
+            if player:
+                try:
+                    subprocess.run([player, str(out_path)], check=False)
+                except KeyboardInterrupt:
+                    self.term.writeln("\nSTOP")
 
     def _tick(self) -> None:
         self.steps += 1
@@ -1405,16 +1552,29 @@ class XplInterpreter:
             raise _StopSignal()
 
         if isinstance(stmt, OutputStmt):
-            if stmt.channel is not None:
-                _ = self._eval_expr(stmt.channel, scope)
-            val = self._eval_expr(stmt.expr, scope)
-            self.term.writeln(_xpl_str(val))
+            ch = int(self._eval_expr(stmt.channel, scope)) if stmt.channel is not None else 0
+            text = _xpl_str(self._eval_expr(stmt.expr, scope))
+            if ch >= 1 and ch in self.file_channels and self.file_channels[ch]["mode"] in ("W", "A"):
+                self.file_channels[ch]["lines"].append(text)
+            else:
+                self.term.writeln(text)
             return
 
         if isinstance(stmt, WritePortStmt):
             port = int(self._eval_expr(stmt.port, scope))
             val = int(self._eval_expr(stmt.expr, scope))
             self.ports[port] = val
+            if port == 56:
+                if val == 0:
+                    self.dds_events.clear()
+                    self.dac_samples.clear()
+                else:
+                    self._dds_queue_note()
+            elif port == 57:
+                if len(self.dac_samples) < 240_000:
+                    self.dac_samples.append(max(-1.0, min(1.0, float(val) / 2048.0)))
+            elif port == 58 and val in (1, 2):
+                self._dds_render_audio(play=(val == 1))
             return
 
         if isinstance(stmt, PrintStmt):
@@ -1592,6 +1752,22 @@ class XplInterpreter:
         if isinstance(expr, ReadPortExpr):
             port = int(self._eval_expr(expr.port, scope))
             return self.ports.get(port, 0)
+
+        if isinstance(expr, InputExpr):
+            ch = int(self._eval_expr(expr.channel, scope)) if expr.channel is not None else 0
+            if ch == 0:
+                try:
+                    return self.input_fn("? ")
+                except EOFError:
+                    return ""
+            entry = self.file_channels.get(ch)
+            if entry is None or entry.get("mode") != "R":
+                raise XplError(f"channel {ch} is not open for reading", expr.line)
+            pos = entry["pos"]
+            if pos >= len(entry["lines"]):
+                return ""
+            entry["pos"] = pos + 1
+            return entry["lines"][pos]
 
         if isinstance(expr, VarRef):
             if expr.name in ("DATE", "TIME", "RND", "RANDOM"):
@@ -1868,6 +2044,77 @@ class XplInterpreter:
             return int(math.floor(float(args[0])))
         if name in ("RND", "RANDOM"):
             return random.random()
+
+        if name == "OPEN":
+            if len(args) not in (2, 3):
+                raise XplError("OPEN expects 2 or 3 arguments: OPEN(ch, filename[, mode])", line)
+            ch = int(args[0])
+            if ch < 1:
+                raise XplError("OPEN channel number must be >= 1", line)
+            fname_raw = str(args[1]).strip()
+            mode = (str(args[2]).strip().upper()[:1] or "R") if len(args) == 3 else "R"
+            if mode not in ("R", "W", "A"):
+                raise XplError(f"invalid OPEN mode '{args[2]}' (use 'R', 'W', or 'A')", line)
+            if self.fs is None or self.user is None or self.current_catalog is None:
+                raise XplError("DTSS filesystem unavailable", line)
+
+            if ch in self.file_channels:
+                self._flush_channel(ch)
+                self.file_channels.pop(ch, None)
+
+            if mode == "R":
+                res = self.fs.resolve_treename(
+                    self.user, self.current_catalog, self.current_catalog_path, fname_raw
+                )
+                if res is None or res.file is None:
+                    raise XplError(f"file '{fname_raw.upper()}' is not available", line)
+                ok, _, err = self.fs.check_file_access(self.user, res, "FILE_READ")
+                if not ok:
+                    raise XplError(err or f"access denied to '{fname_raw.upper()}'", line)
+                self.file_channels[ch] = {
+                    "mode": "R",
+                    "name": res.file.name,
+                    "lines": res.file.content.splitlines(),
+                    "pos": 0,
+                }
+                return 1
+
+            from dtss.fs import validate_filename
+
+            fname = fname_raw.upper().split()[0] if fname_raw else ""
+            if not validate_filename(fname):
+                raise XplError(f"illegal DTSS file name '{fname}'", line)
+            if getattr(self.current_catalog, "is_library", False) and not getattr(self.user, "is_librarian", False):
+                raise XplError("cannot write to library catalog", line)
+            lines: List[str] = []
+            if mode == "A" and fname in self.current_catalog.entries:
+                lines = self.current_catalog.entries[fname].content.splitlines()
+            self.file_channels[ch] = {
+                "mode": mode,
+                "name": fname,
+                "lines": lines,
+                "pos": 0,
+            }
+            return 1
+
+        if name == "CLOSE":
+            if len(args) != 1:
+                raise XplError("CLOSE expects 1 argument: CLOSE(ch)", line)
+            ch = int(args[0])
+            if ch not in self.file_channels:
+                return 0
+            self._flush_channel(ch)
+            self.file_channels.pop(ch, None)
+            return 1
+
+        if name == "MORE":
+            if len(args) != 1:
+                raise XplError("MORE expects 1 argument: MORE(ch)", line)
+            ch = int(args[0])
+            entry = self.file_channels.get(ch)
+            if entry is None or entry.get("mode") != "R":
+                return 0
+            return 1 if entry["pos"] < len(entry["lines"]) else 0
 
         raise XplError(f"unknown built-in '{name}'", line)
 

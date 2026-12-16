@@ -556,11 +556,16 @@ DARTMOUTH DXPL / XPL / SCIENTIFIC XPL (DTSS System Code 0o14; alias XPL):
                 DO CASE expr;..END, IF c THEN s [ELSE s], CALL, RETURN, GOTO.
   Operators:    || (concat), = ~= ^= <> < <= > >=, & AND | OR XOR ~ NOT, MOD.
   I/O & Built-ins:
-                OUTPUT[(ch)] = expr; PRINT expr...; INPUT var...;
+                OUTPUT[(ch)] = expr; PRINT expr...; INPUT var...; S = INPUT[(ch)];
+                OPEN(ch, file[, 'R'|'W'|'A']), CLOSE(ch), MORE(ch) DTSS file I/O;
                 WRITE(port) = expr; READ(port); SUBSTR, BYTE, LENGTH,
                 SHL, SHR, COREWORD, COREBYTE, DATE, TIME, CHR, OCTAL, HEX,
                 SIN, COS, TAN, ATN, EXP, LOG, SQRT, INT, RND.
-  Library:      Try CATALOG OF DXPLIB*** and OLD DXPLIB***:SIEVE / RUN.""",
+  ABLE/DDS Audio Ports (50..58):
+                50=voice, 51=Hz, 52=ms, 53=timbre(0..7), 54=FM_idx*10, 55=mod*100,
+                56=gate(1=queue,0=clear), 57=12-bit DAC sample, 58=render(1=play,2=wav).
+  Library:      Try CATALOG OF DXPLIB*** and OLD DXPLIB***:SIEVE / RUN,
+                plus FFT, COMPILR, DDSPLAY, and SCRGEN.""",
 
     "XPL": """"XPL"
 Alias for DXPL (Dartmouth XPL / Scientific XPL).

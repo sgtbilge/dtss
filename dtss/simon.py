@@ -1119,6 +1119,10 @@ class SIMON:
                 interp = XplInterpreter(
                     term=self.term,
                     input_fn=self._program_input_reader(),
+                    fs=self.fs,
+                    user=self.user,
+                    current_catalog=self.current_catalog,
+                    current_catalog_path=self.current_catalog_path,
                 )
                 interp.run(xpl_source)
             else:

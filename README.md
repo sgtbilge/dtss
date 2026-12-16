@@ -99,7 +99,7 @@ python3 dtss.py --mixed-case      # Allow lowercase keyboard input (auto-UPPERCA
 - **Hierarchical Catalogs & File Security:** Subcatalogs (`CREATE`, `ENTER`, `ENTER *MYCAT`), full `CATALOG` options (`ALL`, `ACCESS`, `OACCESSES`, `OF ***`, `CURRENT`), and dual unprotected/protected access permission sets (`R W A L X C P G F`) with file passwords (`SAVE MYFILE,PASS;RPL,RWAL`).
 - **Dartmouth BASIC & SBASIC:** Full interpreter with `MAT` matrix algebra (`MAT READ`, `MAT PRINT`, `MAT INV`, `DET`, `TRN`, `ZER`, `CON`, `IDN`), `FILE #n:` I/O (`MORE #n`, `RESET`, `SCRATCH`, `"*"` scratch files), `CHANGE`, `SEG$`, `PRINT USING`, `DEF FN`/`FNEND`, `LIBRARY`/`SUB`/`CALL`, and SBASIC `DO WHILE/LOOP`, multi-line `IF/THEN/ELSE/CONTINUE`, and `DEFINE/DEFEND`.
 - **1964 Dartmouth ALGOL 60:** Switch to `SYSTEM ALGOL` (or `OLD ALGOLIB***:PRIMES`) for block-structured ALGOL 60 with `PROCEDURE` recursion, `ARRAY`, `SWITCH`, `FOR ... STEP ... UNTIL / WHILE`, `DATA`/`READATA`, `PRINT`, `$` base-10 exponents, `\` integer division, and `IMPLY`/`EQUIV`.
-- **Dartmouth DXPL / XPL / Scientific XPL:** Switch to `SYSTEM DXPL` (or `SYSTEM XPL`, DTSS System Code `0o14`) for PL/I-derived systems programming with `LITERALLY` macros, `FIXED`/`BIT(n)`/`CHARACTER`/`FLOATING` types, `0..N` arrays, `INITIAL`/`DATA`, `DO ... TO ... BY`, `DO WHILE`, `DO CASE`, recursive `PROCEDURE`s, `SUBSTR`/`BYTE`/`SHL`/`SHR`/`||`, Scientific XPL math, and virtual ABLE/DDS `WRITE(port)`/`READ(port)` I/O.
+- **Dartmouth DXPL / XPL / Scientific XPL:** Switch to `SYSTEM DXPL` (or `SYSTEM XPL`, DTSS System Code `0o14`) for PL/I-derived systems programming with `LITERALLY` macros, `FIXED`/`BIT(n)`/`CHARACTER`/`FLOATING` types, `0..N` arrays, `INITIAL`/`DATA`, `DO ... TO ... BY`, `DO WHILE`, `DO CASE`, recursive `PROCEDURE`s, `SUBSTR`/`BYTE`/`SHL`/`SHR`/`COREWORD`/`||`, Scientific XPL math, DTSS catalog file I/O (`OPEN`/`CLOSE`/`MORE`/`INPUT(ch)`/`OUTPUT(ch)`), and ABLE/DDS `WRITE(port)`/`READ(port)` audio bridge ports (`50`–`58`).
 - **Bregman Electronic Music Studio & Dartmouth Digital Synthesizer (`SYNTH` / `SCRIPT` / `DDS` / `MUSIC`):** Interactive digital synthesis honoring Jon Appleton, Sydney A. Alonso, and Cameron Jones, featuring `KLANG` (2-op FM), `SING` (16-partial additive), and `WIND` engines, Cameron Jones's alphanumeric `SCRIPT` score notation (including Appleton microtonal cent offsets like `C4+25C`), Teletype ASCII oscilloscope (`WAVE`) and Bessel/harmonic spectrum plots (`SPECTRUM`), pure-Python 16-bit PCM `.wav` rendering (`RENDER`), and interactive playback (`PLAY`).
 - **Curated Late-70s / Early-80s `***` Program Library & Sublibraries** (run `LIBINDEX***` to search by keyword; all source code is readable in `SCODELIB***`):
   - *System & Docs:* `CCNEWS***`, `DOCUMENT***`, `SUBLIBS***`, `NEWFILE***`, `LIBINDEX***`, `SUGGEST***`, `SBINDENT***`, `BASICLIB***:DATESUBS`
@@ -121,7 +121,7 @@ python3 dtss.py --mixed-case      # Allow lowercase keyboard input (auto-UPPERCA
   - *Multi-User Conferencing (`CONFLIB***` & `XCALIBER` / `JOIN` / `LIN`):* `XCALIBER***` (`XCALIBUR***` / `X$C***` — Conference `XYZ` "the Con", Arthurian `CAMELOT` with `/SWORD` & `/JOUST`, `KIEWIT` Terminal Room), plus sister conferences `CONFLIB***:FANTASIE` and `CONFLIB***:SPECTRE` (try `XCALIBER`, `JOIN XYZ`, or `LIN XYZ * X$C` at `READY`!)
   - *Baker Library Online Catalog (`BAKER` / `LIBRARY` / `DCIS`):* 1979–1982 BRS/DTSS Pilot terminal catalog with Boolean `AND`/`OR`/`NOT`, `$` truncation, BRS paragraph tags (`.AU.`, `.TI.`, `.DE.`), numbered search sets (`S1 AND S2`), `DISPLAY LONG`/`MARC`, and **BOTH** a 72-volume offline 1981 Dartmouth branch catalog (Baker, Kresge, Feldberg, Dana, Sanborn, Sherman Art, Paddock Music, Special Collections) **AND** a live pre-1983 bridge (`BAKER LIVE` or `LIVE ON`) to Dartmouth College Library's real public Alma SRU server (`01DCL_INST`) returning genuine Dartmouth MARC21 records and shelf holdings!
   - *Dartmouth ALGOL 60 (`ALGOLIB***`):* `PRIMES`, `FACT`, `STATS`, `INTEGRAL`
-  - *Dartmouth DXPL / Scientific XPL (`DXPLIB***`):* `HELLO`, `SIEVE`, `EXPRCALC`, `FMSPECT`, `ABLEIO`
+  - *Dartmouth DXPL / Scientific XPL (`DXPLIB***`):* `HELLO`, `SIEVE`, `EXPRCALC`, `FMSPECT`, `ABLEIO`, `FFT`, `COMPILR`, `DDSPLAY`, `SCRGEN`
   - *Bregman Electronic Music Studio (`MUSLIB***`):* `BREGMAN`, `EARTRAIN` (Sloan CAI ear-training), `FMCHART`, `KLANGSIM` (DXPL wavetable), `SCRIPT`, `SYDSING`
 
 > **Historical Accuracy Note:** While `ge265/src1965/` preserves genuine 1965 Dartmouth GE-265 machine code and library programs, the `dtss/` DXPL compiler, Dartmouth Digital Synthesizer (`SYNTH`), and clean-room departmental libraries (`DXPLIB***`, `MUSLIB***`, `PHYSLIB***`, `CHEMLIB***`, `ENGINLIB***`, `BIOLIB***`, `GEOLIB***`, `SOCLIB***`, `ECONLIB***`, `PSYCHLIB***`, `LANGLIB***`, `GEOGLIB***`) are modern clean-room reconstructions/demonstrations based on published documentation rather than recovered archival artifacts.
@@ -155,9 +155,15 @@ BYE
 
 ```text
 /OLD DXPLIB***:EXPRCALC/RUN    ! Recursive-descent arithmetic parser in DXPL
+/OLD DXPLIB***:COMPILR/RUN     ! Infix-to-bytecode compiler, disassembler & stack VM
+/OLD DXPLIB***:FFT/RUN         ! 16-point Radix-2 Cooley-Tukey FFT in Scientific XPL
+/OLD DXPLIB***:DDSPLAY/RUN     ! Direct ABLE/DDS ports 50..58 audio synth (plays WAV!)
+/OLD DXPLIB***:SCRGEN/RUN      ! Writes SCRIPT file XPLSCORE via OPEN/OUTPUT(1)/CLOSE
 /OLD DXPLIB***:ABLEIO/RUN      ! Virtual NED ABLE 16-bit I/O ports & phase accumulator
 /OLD MUSLIB***:KLANGSIM/RUN    ! 12-bit DDS wavetable & ADSR envelope in DXPL
 ```
+
+Direct ABLE/DDS audio ports (`50`–`58`): `50`=voice, `51`=Hz, `52`=ms, `53`=timbre preset (`0`–`7`), `54`=FM index×10, `55`=mod ratio×100, `56`=gate (`1`=queue note, `0`=clear), `57`=12-bit DAC sample (`-2048..2047`), `58`=render (`1`=render+play WAV, `2`=silent WAV; `READ(58)`=samples). DTSS catalog I/O supports `OPEN(ch, filename[, 'R'|'W'|'A'])`, `OUTPUT(ch) = expr;`, `LINE = INPUT(ch);`, `MORE(ch)`, and `CLOSE(ch)`.
 
 Or write and compile your own (`COMPILE` creates an `OBJECT` file that blocks `LIST`, just like Kiewit's DTSS):
 

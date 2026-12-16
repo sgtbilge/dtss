@@ -889,6 +889,138 @@ class TestDartmouthXPL(unittest.TestCase):
         self.assertIn("ABLE CONSOLE STATUS PORT(0) = 1", out)
         self.assertIn("VOICE 4  FREQ=523 HZ  IDX=8", out)
 
+    def test_dxplib_fft_compilr_ddsplay_scrgen(self) -> None:
+        import wave
+        from pathlib import Path
+
+        out = run_dtss_script(
+            [
+                "OLD DXPLIB***:FFT",
+                "RUN",
+                "OLD DXPLIB***:COMPILR",
+                "RUN",
+                "OLD DXPLIB***:DDSPLAY",
+                "RUN",
+                "OLD DXPLIB***:SCRGEN",
+                "RUN",
+                "SYNTH",
+                "LOAD XPLSCORE",
+                "RENDER XPL_SCORE",
+                "BYE",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        # FFT verification
+        self.assertIn("16-POINT RADIX-2 COOLEY-TUKEY FFT", out)
+        self.assertIn("01   1", out)
+        self.assertIn("03   0.5", out)
+        self.assertIn("FFT PEAKS AT BIN 1 (1.00) AND BIN 3 (0.50).", out)
+
+        # COMPILR verification
+        self.assertIn("DXPL MINI-COMPILER, BYTECODE DISASSEMBLER & STACK VM", out)
+        self.assertIn(": PUSH 3", out)
+        self.assertIn(": MUL", out)
+        self.assertIn(": HALT", out)
+        self.assertIn("VM RESULT = 29", out)
+        self.assertIn("VM RESULT = 24", out)
+
+        # DDSPLAY verification
+        self.assertIn("DXPL DDS AUDIO RENDERED:", out)
+        self.assertIn("SAMPLES RENDERED =", out)
+        dxpl_wav = Path(self.data_dir) / "audio" / "DXPL_OUT.wav"
+        self.assertTrue(dxpl_wav.exists())
+        with wave.open(str(dxpl_wav), "rb") as wf:
+            self.assertEqual(wf.getnchannels(), 1)
+            self.assertEqual(wf.getsampwidth(), 2)
+            self.assertEqual(wf.getframerate(), 22050)
+            self.assertGreater(wf.getnframes(), 10000)
+
+        # SCRGEN -> SYNTH LOAD XPLSCORE verification
+        self.assertIn("LOADED XPLSCORE: DXPL ALGORITHMIC ETUDE (10 EVENTS).", out)
+        self.assertIn("RENDERED 10 EVENTS", out)
+        xpl_score_wav = Path(self.data_dir) / "audio" / "XPL_SCORE.wav"
+        self.assertTrue(xpl_score_wav.exists())
+        with wave.open(str(xpl_score_wav), "rb") as wf:
+            self.assertEqual(wf.getnchannels(), 1)
+            self.assertEqual(wf.getsampwidth(), 2)
+            self.assertEqual(wf.getframerate(), 22050)
+            self.assertGreater(wf.getnframes(), 10000)
+
+    def test_dxpl_file_io_input_expr_and_dac_port(self) -> None:
+        import wave
+        from pathlib import Path
+
+        out = run_dtss_script(
+            [
+                # Terminal INPUT expression & file OPEN/OUTPUT(1)/APPEND/MORE/INPUT(2)/CLOSE
+                "NEW XPLIO",
+                "SYSTEM DXPL",
+                "BUILD",
+                "DECLARE NAME CHARACTER, LINE CHARACTER, CNT FIXED;",
+                "NAME = INPUT;",
+                "CALL OPEN(1, 'IOTEST', 'W');",
+                "OUTPUT(1) = 'HELLO ' || NAME;",
+                "OUTPUT(1) = 'LINE TWO';",
+                "CALL CLOSE(1);",
+                "CALL OPEN(1, 'IOTEST', 'A');",
+                "OUTPUT(1) = 'LINE THREE';",
+                "/* Leave channel 1 open to verify auto-flush before exit */",
+                "EOF",
+                "",
+                "",
+                "RUN",
+                "DARTMOUTH",
+                "NEW XPLREAD",
+                "SYSTEM DXPL",
+                "BUILD",
+                "DECLARE LINE CHARACTER, CNT FIXED;",
+                "CALL OPEN(2, 'IOTEST', 'R');",
+                "CNT = 0;",
+                "DO WHILE MORE(2);",
+                "   LINE = INPUT(2);",
+                "   CNT = CNT + 1;",
+                "   OUTPUT = CNT || ':' || LINE;",
+                "END;",
+                "CALL CLOSE(2);",
+                "EOF",
+                "",
+                "",
+                "RUN",
+                # Direct 12-bit DAC streaming on port 57 + silent WAV port 58=2
+                "NEW XPLDAC",
+                "SYSTEM DXPL",
+                "BUILD",
+                "DECLARE I FIXED, S FIXED;",
+                "WRITE(56) = 0;",
+                "DO I = 0 TO 399;",
+                "   S = INT(1500.0 * SIN(6.2831853 * 440.0 * FLOATING(I) / 8000.0));",
+                "   WRITE(57) = S;",
+                "END;",
+                "WRITE(58) = 2;",
+                "OUTPUT = 'DAC=' || READ(58);",
+                "EOF",
+                "",
+                "",
+                "RUN",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        self.assertIn("1:HELLO DARTMOUTH", out)
+        self.assertIn("2:LINE TWO", out)
+        self.assertIn("3:LINE THREE", out)
+        self.assertIn("DAC=400", out)
+        self.assertIn("400 SAMPLES (0.05 SEC, 8000 HZ)", out)
+
+        dac_wav = Path(self.data_dir) / "audio" / "DXPL_OUT.wav"
+        self.assertTrue(dac_wav.exists())
+        with wave.open(str(dac_wav), "rb") as wf:
+            self.assertEqual(wf.getnchannels(), 1)
+            self.assertEqual(wf.getsampwidth(), 2)
+            self.assertEqual(wf.getframerate(), 8000)
+            self.assertEqual(wf.getnframes(), 400)
+
 
 class TestBregmanElectronicMusicAndDDS(unittest.TestCase):
     def setUp(self) -> None:

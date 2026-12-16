@@ -46,9 +46,13 @@ from dtss.library_70s80s import (
 )
 from dtss.library_xpl_music import (
     DXPL_ABLEIO_SRC,
+    DXPL_COMPILR_SRC,
+    DXPL_DDSPLAY_SRC,
     DXPL_EXPRCALC_SRC,
+    DXPL_FFT_SRC,
     DXPL_FMSPECT_SRC,
     DXPL_HELLO_SRC,
+    DXPL_SCRGEN_SRC,
     DXPL_SIEVE_SRC,
     MUSLIB_BREGMAN_TEXT,
     MUSLIB_EARTRAIN_SRC,
@@ -196,7 +200,7 @@ GEOGLIB***   Geography (GRTCIRC, GRAVITY)
 SBASIC***    Structured BASIC examples (QUICKSORT, MAZE)
 CONFLIB***   Multi-user conferences (XCALIBER / X$C, FANTASIE, SPECTRE)
 ALGOLIB***   Dartmouth ALGOL 60 programs (PRIMES, FACT, STATS, INTEGRAL)
-DXPLIB***    Dartmouth DXPL / Scientific XPL (HELLO, SIEVE, EXPRCALC, FMSPECT, ABLEIO)
+DXPLIB***    Dartmouth DXPL / Scientific XPL (HELLO, SIEVE, EXPRCALC, FMSPECT, ABLEIO, FFT, COMPILR, DDSPLAY, SCRGEN)
 MUSLIB***    Bregman Electronic Music Studio & DDS (BREGMAN, EARTRAIN, FMCHART, KLANGSIM, SCRIPT, SYDSING)
 
 EXAMPLES:
@@ -376,6 +380,10 @@ LIBINDEX_SRC = """100 'NAME: LIBINDEX***
 545 DATA "LANGLIB***:STYLOM", "HUMANITIES COMPUTING TEXT STYLOMETRY (CALCULI)"
 546 DATA "GEOGLIB***:GRTCIRC", "GREAT-CIRCLE DISTANCE & BEARING FROM HANOVER (HUKE)"
 547 DATA "GEOGLIB***:GRAVITY", "SPATIAL GRAVITY TRADE INTERACTION MODEL"
+548 DATA "DXPLIB***:FFT", "16-POINT RADIX-2 COOLEY-TUKEY FFT IN SCIENTIFIC XPL"
+549 DATA "DXPLIB***:COMPILR", "DXPL INFIX-TO-BYTECODE COMPILER & STACK VM"
+550 DATA "DXPLIB***:DDSPLAY", "DIRECT ABLE/DDS AUDIO PORT SYNTHESIZER IN DXPL"
+551 DATA "DXPLIB***:SCRGEN", "DXPL FILE I/O GENERATOR FOR CAMERON JONES SCRIPT SCORES"
 599 DATA "END", "END"
 600 END
 """
@@ -1112,6 +1120,10 @@ def populate_library(fs: DTSSFileSystem) -> None:
         ("EXPRCALC", DXPL_EXPRCALC_SRC, "Recursive-descent expression evaluator in DXPL"),
         ("FMSPECT", DXPL_FMSPECT_SRC, "Scientific XPL FM waveform & timbre generator"),
         ("ABLEIO", DXPL_ABLEIO_SRC, "NED ABLE virtual I/O port & DDS phase accumulator"),
+        ("FFT", DXPL_FFT_SRC, "16-point Radix-2 Cooley-Tukey FFT in Scientific XPL"),
+        ("COMPILR", DXPL_COMPILR_SRC, "Infix-to-bytecode compiler, disassembler & stack VM"),
+        ("DDSPLAY", DXPL_DDSPLAY_SRC, "Direct ABLE/DDS hardware port audio synthesizer"),
+        ("SCRGEN", DXPL_SCRGEN_SRC, "DTSS file I/O SCRIPT score generator"),
     ]:
         _add_lib_program(dxplib, scodelib, name, src, system="DXPL", compiled_in_main=False, description=desc)
 

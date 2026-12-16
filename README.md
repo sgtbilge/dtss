@@ -4,6 +4,7 @@ Zero-dependency Python 3 emulators of the **Dartmouth Time-Sharing System (DTSS)
 
 1. **`ge265.py` — Bare-Metal 1965 GE-265 Hardware Emulator** (original 1965 machine code!)
 2. **`dtss.py` — 1979/1980 DTSS Shell Emulator** (`SIMON`, SBASIC, ALGOL 60, DXPL/XPL, Dartmouth Digital Synthesizer, `:MUD` multi-user catalog)
+3. **`macOS/DTSSTerminal.xcodeproj` — Native macOS CRT & Model 33 ASR Teletype App** (SwiftUI app bundling both emulators in a simulated phosphor CRT monitor or tractor-feed paper-roll Teletype with procedural mechanical audio)
 
 ---
 
@@ -234,6 +235,32 @@ Log in as `123456`, choose `BASIC` -> `OLD` -> `PIE   ***` -> `RUN` (or switch v
 
 ---
 
+## 3. Native macOS CRT & Model 33 Teletype App (`macOS/DTSSTerminal.xcodeproj`)
+
+A native SwiftUI desktop terminal wrapper that bundles both `dtss.py` (1979/80 DTSS) and `ge265.py` (1965 GE-265) inside a real POSIX pseudoterminal (`forkpty`):
+
+- **5 Era Themes:** `VT100 Green` (P31 phosphor), `P3 Amber`, `Tektronix 4010` storage tube, `IBM P4 White`, and `Model 33 TTY` (72-column tractor-feed paper roll with sprocket holes, tear-off bar, overprinted bold ink, and live print-head carriage).
+- **CRT Optics Calibration:** Scanlines, curved glass silhouette, phosphor bloom, corner vignette, 60 Hz micro-flicker, and type size.
+- **Hardware Controls & Audio:** `INSTANT` / `300` / `110` baud switch, `PWR`/`ONL`/`TX`/`RX`/`BEL` hardware LEDs, red `BREAK` (`Ctrl-C`) button, guided Tour menu, and procedurally synthesized Model 33 typebox hammer clacks, carriage return ratchet, and brass margin bell.
+
+### Build & Launch on macOS
+
+```bash
+xcodegen generate --spec macOS/project.yml --project macOS
+xcodebuild -project "macOS/DTSSTerminal.xcodeproj" -scheme DTSSTerminal -configuration Debug -derivedDataPath "macOS/build/DerivedData" build
+open "macOS/build/DerivedData/Build/Products/Debug/DTSS Terminal.app"
+```
+
+### Launch on Windows & Linux (Zero Dependencies)
+
+A cross-platform desktop-window app (`dtss_app.py`) delivers the same 5 themes (`VT100 Green`, `P3 Amber`, `Tektronix 4010`, `IBM P4 White`, `Model 33 TTY`), live theme switching with `localStorage` persistence, `110`/`300`/`INSTANT` baud pacing, procedural Web Audio Teletype sounds + DDS WAV playback, `TX`/`RX`/`BEL` LEDs, and `1979/80 DTSS` / `1965 GE-265` switching via a local PTY/pipe server in a standalone browser app window:
+
+- **Windows:** Double-click `windows/DTSS Terminal.bat` (or run `powershell -ExecutionPolicy Bypass -File "windows\DTSS Terminal.ps1"`)
+- **Linux:** Run `./linux/dtss-terminal.sh` (or `./linux/install-desktop.sh` to install an application launcher icon in `~/.local/share/applications/dtss-terminal.desktop`)
+- **Direct Python (Windows / Linux / macOS):** `python3 dtss_app.py` (add `--system ge265`, `--no-demo`, or `--no-open`)
+
+---
+
 ## Running Tests
 
 ```bash
@@ -246,7 +273,10 @@ python3 -m unittest discover -s tests -v
 
 ```text
 dtss.py              # 1979/1980 DTSS shell emulator CLI entrypoint
+dtss_app.py          # Windows / Linux / macOS CRT & Teletype desktop window app
 dtss/
+  webapp.py          # Localhost HTTP/SSE server & cross-platform PTY/pipe bridge
+  webapp_ui.html     # Zero-dependency CRT & Model 33 Teletype web UI
   simon.py           # SIMON executive, LOGIN, EDIT, PERFORM, MAIL, CATALOG
   basic.py           # Dartmouth BASIC (4th-6th Ed.) + SBASIC + MAT + FILE I/O
   algol.py           # 1964 Dartmouth ALGOL 60 interpreter
@@ -278,6 +308,10 @@ ge265/
 tests/
   test_dtss.py       # 1979/1980 DTSS, BASIC, ALGOL, XCaliber & Baker Catalog tests
   test_ge265.py      # 1965 GE-265 hardware, assemblers, compilers & library tests
+
+macOS/               # Native SwiftUI macOS app (DTSSTerminal.xcodeproj)
+windows/             # Windows .bat and PowerShell launchers for DTSS Terminal
+linux/               # Linux launcher & .desktop installer scripts
 ```
 
 ## Historical Sources & Credits

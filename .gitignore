@@ -24,3 +24,8 @@ Thumbs.db
 .idea/
 *.swp
 *~
+
+# macOS Xcode build outputs & user data
+macOS/build/
+macOS/DerivedData/
+*.xcuserdata/

@@ -1,0 +1,44 @@
+name: DTSSTerminal
+options:
+  bundleIdPrefix: com.triangulum-research
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.3.11"
+    CURRENT_PROJECT_VERSION: "5"
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_APP_SANDBOX: NO
+    ENABLE_DEBUG_DYLIB: NO
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_REQUIRED: NO
+    GENERATE_INFOPLIST_FILE: NO
+    INFOPLIST_FILE: Sources/Info.plist
+
+targets:
+  DTSSTerminal:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.triangulum-research.dtss-terminal
+        PRODUCT_NAME: "DTSS Terminal"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: YES
+    postBuildScripts:
+      - name: "Bundle DTSS & GE-265 Python Emulators"
+        basedOnDependencyAnalysis: false
+        script: |
+          DEST="${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Emulator"
+          mkdir -p "${DEST}"
+          cp "${SRCROOT}/../dtss.py" "${DEST}/dtss.py"
+          cp "${SRCROOT}/../ge265.py" "${DEST}/ge265.py"
+          rsync -a --delete --exclude='__pycache__' --exclude='*.pyc' "${SRCROOT}/../dtss/" "${DEST}/dtss/"
+          rsync -a --delete --exclude='__pycache__' --exclude='*.pyc' "${SRCROOT}/../ge265/" "${DEST}/ge265/"

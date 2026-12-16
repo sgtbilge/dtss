@@ -17,6 +17,7 @@ from __future__ import annotations
 import copy
 import datetime
 import math
+import os
 import random
 import re
 import shutil
@@ -1441,7 +1442,7 @@ class XplInterpreter:
         self.term.writeln(
             f"DXPL DDS AUDIO RENDERED: {len(samples)} SAMPLES ({dur:.2f} SEC, {sr} HZ) -> {out_path}"
         )
-        if play and self.term.interactive:
+        if play and self.term.interactive and not os.environ.get("DTSS_NO_HOST_AUDIO"):
             player = (
                 shutil.which("afplay")
                 or shutil.which("aplay")

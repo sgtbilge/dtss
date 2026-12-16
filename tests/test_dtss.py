@@ -1405,5 +1405,190 @@ class TestAllDartmouthDepartments(unittest.TestCase):
         self.assertIn("Shadows on the land", out)
 
 
+class TestCrossPlatformWebApp(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data_dir = self.tmp.name
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _read_sse_until(self, host: str, port: int, actions_fn, target_substr: str, timeout_sec: float = 8.0) -> str:
+        import http.client
+        import json
+        import threading
+        import time
+
+        conn = http.client.HTTPConnection(host, port, timeout=timeout_sec)
+        conn.request("GET", "/api/stream")
+        resp = conn.getresponse()
+        self.assertEqual(resp.status, 200)
+
+        collected: list[str] = []
+        found = threading.Event()
+
+        def reader() -> None:
+            while not found.is_set():
+                line = resp.readline()
+                if not line:
+                    break
+                decoded = line.decode("utf-8", errors="ignore")
+                if decoded.startswith("data: "):
+                    try:
+                        ev = json.loads(decoded[6:])
+                    except Exception:
+                        continue
+                    if ev.get("type") == "output":
+                        collected.append(ev.get("text", ""))
+                    elif ev.get("type") == "audio":
+                        collected.append(f"[AUDIO:{ev.get('url', '')}]")
+                    if target_substr in "".join(collected):
+                        found.set()
+                        break
+
+        t = threading.Thread(target=reader, daemon=True)
+        t.start()
+        try:
+            actions_fn()
+            deadline = time.monotonic() + timeout_sec
+            while time.monotonic() < deadline and not found.is_set():
+                t.join(timeout=0.05)
+        finally:
+            found.set()
+            conn.close()
+        return "".join(collected)
+
+    def test_webapp_pty_switch_audio_and_security(self) -> None:
+        import json
+        import threading
+        import urllib.error
+        import urllib.request
+        from pathlib import Path
+        from dtss.music import write_wav
+        from dtss.webapp import DTSSAppServer, EmulatorBridge
+
+        bridge = EmulatorBridge(data_dir=self.data_dir, force_pipe=False)
+        server = DTSSAppServer(bridge=bridge, host="127.0.0.1", port=0)
+        port = server.server_address[1]
+        srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+        srv_thread.start()
+
+        try:
+            bridge.start(system="dtss", auto_demo=True)
+            base_url = f"http://127.0.0.1:{port}"
+
+            # 1. HTML UI contains all 5 themes & localStorage persistence
+            with urllib.request.urlopen(f"{base_url}/", timeout=5) as r:
+                html = r.read().decode("utf-8")
+            for tid in ("vt100", "amber", "tektronix", "p4white", "tty33"):
+                self.assertIn(tid, html)
+            self.assertIn("dtss_terminal_theme", html)
+
+            # 2. Status endpoint
+            with urllib.request.urlopen(f"{base_url}/api/status", timeout=5) as r:
+                st = json.loads(r.read().decode("utf-8"))
+            self.assertTrue(st["running"])
+            self.assertEqual(st["system"], "dtss")
+
+            # 3. Stream output over SSE & switch live to GE-265
+            def drive_pty() -> None:
+                req = urllib.request.Request(
+                    f"{base_url}/api/input",
+                    data=json.dumps({"text": "EXPLAIN CAT\r"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5):
+                    pass
+
+            out = self._read_sse_until("127.0.0.1", port, drive_pty, "(@) (@)")
+            self.assertIn("(@) (@)", out)
+
+            def switch_ge265() -> None:
+                req = urllib.request.Request(
+                    f"{base_url}/api/start",
+                    data=json.dumps({"system": "ge265", "auto_demo": False}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5):
+                    pass
+
+            out_ge = self._read_sse_until("127.0.0.1", port, switch_ge265, "USER NUMBER--")
+            self.assertIn("GE-265", out_ge)
+            self.assertIn("USER NUMBER--", out_ge)
+
+            # 4. Audio WAV serving & path traversal rejection
+            wav_path = Path(self.data_dir) / "audio" / "WEB_TEST.wav"
+            write_wav([0.0, 0.25, -0.25, 0.0], wav_path, sample_rate=8000)
+            with urllib.request.urlopen(f"{base_url}/api/audio/WEB_TEST.wav", timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                self.assertEqual(r.headers.get("Content-Type"), "audio/wav")
+                self.assertEqual(r.read()[:4], b"RIFF")
+
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(f"{base_url}/api/audio/..%2Fdtss_disk.json", timeout=5)
+            self.assertIn(ctx.exception.code, (400, 403, 404))
+            ctx.exception.close()
+        finally:
+            server.shutdown_cleanly()
+            srv_thread.join(timeout=2.0)
+
+    def test_webapp_windows_pipe_transport(self) -> None:
+        import json
+        import threading
+        import urllib.request
+        from dtss.webapp import DTSSAppServer, EmulatorBridge
+
+        bridge = EmulatorBridge(data_dir=self.data_dir, force_pipe=True)
+        server = DTSSAppServer(bridge=bridge, host="127.0.0.1", port=0)
+        port = server.server_address[1]
+        srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+        srv_thread.start()
+
+        try:
+            st = bridge.start(system="dtss", auto_demo=True)
+            self.assertEqual(st["mode"], "pipe")
+            base_url = f"http://127.0.0.1:{port}"
+
+            def send_calc() -> None:
+                req = urllib.request.Request(
+                    f"{base_url}/api/input",
+                    data=json.dumps({"text": "CALCULATE 6 * 7\r"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5):
+                    pass
+
+            out = self._read_sse_until("127.0.0.1", port, send_calc, "42")
+            self.assertIn("42", out)
+        finally:
+            server.shutdown_cleanly()
+            srv_thread.join(timeout=2.0)
+
+    def test_webapp_late_sse_subscriber_receives_initial_prompt(self) -> None:
+        import threading
+        import time
+        from dtss.webapp import DTSSAppServer, EmulatorBridge
+
+        bridge = EmulatorBridge(data_dir=self.data_dir, force_pipe=False)
+        server = DTSSAppServer(bridge=bridge, host="127.0.0.1", port=0)
+        port = server.server_address[1]
+        srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+        srv_thread.start()
+
+        try:
+            bridge.start(system="dtss", auto_demo=True)
+            # Wait so initial banner & READY have already been emitted before browser connects
+            time.sleep(0.6)
+            out = self._read_sse_until("127.0.0.1", port, lambda: None, "READY")
+            self.assertIn("DARTMOUTH TIME-SHARING", out)
+            self.assertIn("READY", out)
+        finally:
+            server.shutdown_cleanly()
+            srv_thread.join(timeout=2.0)
+
+
 if __name__ == "__main__":
     unittest.main()

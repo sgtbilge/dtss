@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTSS Terminal — Kiewit Computation Center</title>
+<style>
+  :root {
+    --chassis: #2e2f2c;
+    --chassis-dark: #252623;
+    --bezel: #171816;
+    --screen-bg: #041008;
+    --fg: #47ff73;
+    --accent: #47ff73;
+    --paper-fg: #211c17;
+    --scanline-alpha: 0.38;
+    --bloom-px: 4px;
+    --bloom-alpha: 0.45;
+    --vignette-alpha: 0.55;
+    --flicker-alpha: 0.08;
+    --font-size: 15px;
+    --bow-radius: 26px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: var(--chassis);
+    color: #eee;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    user-select: none;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 14px 16px;
+    gap: 12px;
+    background: linear-gradient(180deg, var(--chassis) 0%, var(--chassis-dark) 100%);
+  }
+
+  /* Top Nameplate & LEDs */
+  .top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+  .nameplate-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .nameplate-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: rgba(255,255,255,0.92);
+  }
+  .hardware-tag {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.40);
+    color: var(--accent);
+  }
+  .nameplate-sub {
+    margin-top: 3px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.62);
+  }
+
+  .led-bank {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 6px 11px;
+    background: rgba(0,0,0,0.36);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  .led-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .led-socket {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .led-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    opacity: 0.14;
+    transition: opacity 70ms ease-out, box-shadow 70ms ease-out;
+  }
+  .led-dot.active { opacity: 1; }
+  .led-pwr { background: radial-gradient(circle, #ffd5d2 10%, #f23f33 85%); }
+  .led-pwr.active { box-shadow: 0 0 7px #f23f33; }
+  .led-onl { background: radial-gradient(circle, #ffffff 10%, var(--accent) 85%); }
+  .led-onl.active { box-shadow: 0 0 7px var(--accent); }
+  .led-tx  { background: radial-gradient(circle, #fffbe0 10%, #ffd426 85%); }
+  .led-tx.active  { box-shadow: 0 0 7px #ffd426; }
+  .led-rx  { background: radial-gradient(circle, #e2ffeb 10%, #4df273 85%); }
+  .led-rx.active  { box-shadow: 0 0 7px #4df273; }
+  .led-bel { background: radial-gradient(circle, #ffe6cf 10%, #ff922b 85%); }
+  .led-bel.active { box-shadow: 0 0 7px #ff922b; }
+
+  .led-label {
+    font-size: 8.5px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.42);
+  }
+  .led-item.lit .led-label { color: rgba(255,255,255,0.95); }
+
+  /* Bezel & Viewport */
+  .bezel-well {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--bezel);
+    border-radius: var(--bow-radius);
+    padding: 14px;
+    box-shadow: inset 0 4px 16px rgba(0,0,0,0.85), 0 4px 14px rgba(0,0,0,0.5);
+    display: flex;
+  }
+  .bezel-well.paper-mode {
+    border-radius: 16px;
+    padding: 10px;
+  }
+
+  .screen-frame {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    border-radius: calc(var(--bow-radius) - 6px);
+    overflow: hidden;
+    background: var(--screen-bg);
+    border: 2px solid rgba(255,255,255,0.10);
+    outline: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .paper-mode .screen-frame {
+    border-radius: 10px;
+    border-color: rgba(0,0,0,0.60);
+    background: #f1ead3;
+  }
+
+  /* Paper-roll sprocket strips & tear bar */
+  .tty-tear-bar {
+    display: none;
+    height: 22px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 34px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #3d3832;
+    background: linear-gradient(180deg, #b8b5ad 0%, #8f8c85 100%);
+    border-bottom: 2px solid rgba(0,0,0,0.32);
+    z-index: 4;
+  }
+  .paper-mode .tty-tear-bar { display: flex; }
+  .tty-tear-bar .rule { flex: 1; height: 1px; background: rgba(0,0,0,0.18); }
+
+  .sprocket-strip {
+    display: none;
+    position: absolute;
+    top: 22px;
+    bottom: 26px;
+    width: 26px;
+    z-index: 3;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 13px 12px, #3c3732 4.5px, rgba(0,0,0,0.22) 5.2px, transparent 5.6px);
+    background-size: 26px 24px;
+  }
+  .sprocket-left { left: 0; border-right: 1px dashed rgba(110,75,40,0.26); }
+  .sprocket-right { right: 0; border-left: 1px dashed rgba(110,75,40,0.26); }
+  .paper-mode .sprocket-strip { display: block; }
+
+  .paper-greenbar {
+    display: none;
+    position: absolute;
+    inset: 22px 26px 26px 26px;
+    pointer-events: none;
+    z-index: 1;
+    background-image: repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent calc(var(--font-size) * 1.42 * 3),
+      rgba(175, 200, 165, 0.25) calc(var(--font-size) * 1.42 * 3),
+      rgba(175, 200, 165, 0.25) calc(var(--font-size) * 1.42 * 6)
+    );
+  }
+  .paper-mode .paper-greenbar { display: block; }
+
+  /* Scrollable terminal output */
+  .terminal-scroll {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 22px;
+    font-size: var(--font-size);
+    line-height: 1.42;
+    color: var(--fg);
+    text-shadow: 0 0 var(--bloom-px) color-mix(in srgb, var(--fg) 75%, transparent);
+    z-index: 2;
+    user-select: text;
+    cursor: text;
+  }
+  .paper-mode .terminal-scroll {
+    padding: 12px 36px;
+    color: var(--paper-fg);
+    text-shadow: none;
+  }
+  .term-line {
+    white-space: pre-wrap;
+    word-break: break-all;
+    min-height: 1.42em;
+    font-weight: 500;
+  }
+  .paper-mode .term-line.overprint { font-weight: 800; }
+
+  .cursor-block {
+    background: var(--fg);
+    color: var(--screen-bg);
+    text-shadow: none;
+  }
+  .cursor-block.blink-off {
+    background: transparent;
+    color: var(--fg);
+  }
+  .paper-mode .cursor-block {
+    background: transparent;
+    color: #c73d14;
+    font-weight: 800;
+  }
+
+  /* CRT Optical Overlay Layers */
+  .crt-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .paper-mode .crt-overlay { display: none; }
+
+  .crt-scanlines {
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(0,0,0,0) 0px,
+      rgba(0,0,0,0) 1.8px,
+      rgba(0,0,0,var(--scanline-alpha)) 2.1px,
+      rgba(0,0,0,var(--scanline-alpha)) 3.0px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0,0,0,0) 0px,
+      rgba(0,0,0,0) 3px,
+      rgba(0,0,0,calc(var(--scanline-alpha) * 0.16)) 4px
+    );
+  }
+  .crt-vignette {
+    background:
+      radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,var(--vignette-alpha)) 100%),
+      radial-gradient(circle at 20% 16%, rgba(255,255,255,0.055) 0%, transparent 45%);
+  }
+  .crt-sweep {
+    height: 54px;
+    left: 0;
+    right: 0;
+    top: -60px;
+    position: absolute;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--fg) 18%, transparent), transparent);
+    opacity: var(--flicker-alpha);
+    animation: sweep 4.6s linear infinite;
+  }
+  @keyframes sweep {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(calc(100vh + 120px)); }
+  }
+
+  /* Model 33 Platen & Moving Carriage */
+  .tty-platen {
+    display: none;
+    position: relative;
+    height: 26px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #3d3b38 0%, #242220 100%);
+    border-top: 1px solid rgba(0,0,0,0.5);
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #d9ccb0;
+    z-index: 4;
+  }
+  .paper-mode .tty-platen { display: flex; }
+  .platen-rod {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    top: 12px;
+    height: 2px;
+    background: rgba(255,255,255,0.22);
+    pointer-events: none;
+  }
+  .platen-carriage {
+    position: absolute;
+    top: 4px;
+    left: 36px;
+    width: 14px;
+    height: 18px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #d16b29 0%, #8f3d14 100%);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.92);
+    font-size: 8px;
+    transition: transform 35ms linear;
+    pointer-events: none;
+  }
+  .bell-warn { color: #ff922b; }
+
+  /* Bottom Hardware Control Deck */
+  .bottom-deck {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.30);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .deck-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .deck-legend {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: rgba(255,255,255,0.55);
+  }
+  .deck-spacer { flex: 1 1 auto; }
+  .seg-group {
+    display: inline-flex;
+    background: rgba(0,0,0,0.42);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .seg-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.72);
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn.active {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+  }
+  .hw-select, .hw-btn {
+    background: rgba(0,0,0,0.42);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 6px;
+    color: #f0f0f0;
+    padding: 5px 9px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hw-btn:hover, .seg-btn:hover { background: rgba(255,255,255,0.14); }
+  .hw-btn.sound-on { border-color: var(--accent); color: var(--accent); }
+  .hw-btn.break-btn {
+    background: #c7382e;
+    border-color: #e04d43;
+    color: #fff;
+    font-weight: 700;
+  }
+  .hw-btn.break-btn:hover { background: #dc4338; }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+
+  /* Popovers (Tour & CRT Settings) */
+  .popover {
+    display: none;
+    position: fixed;
+    bottom: 76px;
+    right: 20px;
+    width: 320px;
+    background: #232523;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.65);
+    z-index: 40;
+    font-size: 11.5px;
+  }
+  .popover.open { display: block; }
+  .popover h4 {
+    margin: 0 0 10px 0;
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.85);
+  }
+  .tour-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+    color: #fff;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tour-item:hover { background: rgba(255,255,255,0.12); }
+  .tour-title { font-size: 11px; font-weight: 700; }
+  .tour-sub { font-size: 9.5px; color: rgba(255,255,255,0.60); margin-top: 2px; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .slider-row label { width: 104px; font-size: 11px; color: rgba(255,255,255,0.82); }
+  .slider-row input[type="range"] { flex: 1; }
+  .pop-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.10);
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell">
+  <header class="top-header">
+    <div>
+      <div class="nameplate-title-row">
+        <span class="nameplate-title">KIEWIT COMPUTATION CENTER — DARTMOUTH COLLEGE</span>
+        <span class="hardware-tag" id="hardware-tag">DEC VT100 • P31 PHOSPHOR</span>
+      </div>
+      <div class="nameplate-sub" id="status-subtitle">DTSS RELEASE 79/80 • CONNECTING...</div>
+    </div>
+
+    <div class="led-bank">
+      <div class="led-item lit"><div class="led-socket"><div class="led-dot led-pwr active"></div></div><span class="led-label">PWR</span></div>
+      <div class="led-item" id="led-onl-wrap"><div class="led-socket"><div class="led-dot led-onl" id="led-onl"></div></div><span class="led-label">ONL</span></div>
+      <div class="led-item" id="led-tx-wrap"><div class="led-socket"><div class="led-dot led-tx" id="led-tx"></div></div><span class="led-label">TX</span></div>
+      <div class="led-item" id="led-rx-wrap"><div class="led-socket"><div class="led-dot led-rx" id="led-rx"></div></div><span class="led-label">RX</span></div>
+      <div class="led-item" id="led-bel-wrap"><div class="led-socket"><div class="led-dot led-bel" id="led-bel"></div></div><span class="led-label">BEL</span></div>
+    </div>
+  </header>
+
+  <main class="bezel-well" id="bezel-well">
+    <div class="screen-frame" id="terminal-focus" tabindex="0">
+      <div class="tty-tear-bar">
+        <span class="rule"></span>
+        <span>TELETYPE MODEL 33 ASR • 72-COL TRACTOR FEED</span>
+        <span class="rule"></span>
+      </div>
+      <div class="sprocket-strip sprocket-left"></div>
+      <div class="sprocket-strip sprocket-right"></div>
+      <div class="paper-greenbar"></div>
+
+      <div class="terminal-scroll" id="terminal-scroll"></div>
+
+      <div class="crt-overlay crt-scanlines"></div>
+      <div class="crt-overlay crt-vignette"></div>
+      <div class="crt-overlay"><div class="crt-sweep"></div></div>
+
+      <div class="tty-platen" id="tty-platen">
+        <div class="platen-rod"></div>
+        <span id="tty-col-label">COL 01/72</span>
+        <div class="platen-carriage" id="tty-carriage">▲</div>
+        <span id="tty-bell-label">BELL</span>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bottom-deck">
+    <div class="deck-group">
+      <span class="deck-legend">SYSTEM</span>
+      <div class="seg-group" id="system-picker">
+        <button class="seg-btn active" data-sys="dtss">1979/80 DTSS</button>
+        <button class="seg-btn" data-sys="ge265">1965 GE-265</button>
+      </div>
+    </div>
+
+    <div class="deck-group">
+      <span class="deck-legend">TERMINAL</span>
+      <select class="hw-select" id="theme-select" title="Switch CRT or Teletype display (Alt+1..5)">
+        <option value="vt100">VT100 Green</option>
+        <option value="amber">P3 Amber</option>
+        <option value="tektronix">Tektronix 4010</option>
+        <option value="p4white">IBM P4 White</option>
+        <option value="tty33">Model 33 TTY</option>
+      </select>
+    </div>
+
+    <div class="deck-group">
+      <span class="deck-legend">BAUD</span>
+      <div class="seg-group" id="baud-picker">
+        <button class="seg-btn active" data-baud="0">INSTANT</button>
+        <button class="seg-btn" data-baud="300">300</button>
+        <button class="seg-btn" data-baud="110">110</button>
+      </div>
+    </div>
+
+    <div class="deck-spacer"></div>
+
+    <div class="deck-group">
+      <span class="deck-legend">CONTROLS</span>
+      <div class="controls-row">
+        <button class="hw-btn" id="btn-tour">✦ Tour</button>
+        <button class="hw-btn sound-on" id="btn-sound" title="Toggle Teletype & Terminal Sound">🔊</button>
+        <button class="hw-btn" id="btn-crt">⚙ CRT</button>
+        <button class="hw-btn break-btn" id="btn-break" title="Send BREAK / STOP (Ctrl-C)">BREAK</button>
+        <button class="hw-btn" id="btn-reset" title="Restart active emulator session">↻ Reset</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div class="popover" id="tour-popover">
+  <h4>GUIDED TOURS</h4>
+  <div id="tour-list"></div>
+</div>
+
+<div class="popover" id="crt-popover">
+  <h4>CRT &amp; TELETYPE CALIBRATION</h4>
+  <div class="slider-row"><label>Scanlines</label><input type="range" id="opt-scanlines" min="0" max="1" step="0.02"></div>
+  <div class="slider-row"><label>Glass Curve</label><input type="range" id="opt-curve" min="0" max="0.35" step="0.01"></div>
+  <div class="slider-row"><label>Phosphor Bloom</label><input type="range" id="opt-bloom" min="0" max="1" step="0.02"></div>
+  <div class="slider-row"><label>Edge Vignette</label><input type="range" id="opt-vignette" min="0" max="1" step="0.02"></div>
+  <div class="slider-row"><label>60 Hz Flicker</label><input type="range" id="opt-flicker" min="0" max="0.4" step="0.01"></div>
+  <div class="slider-row"><label>Type Size (<span id="lbl-fontsize">15</span>px)</label><input type="range" id="opt-fontsize" min="11" max="22" step="1"></div>
+  <label style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11px;">
+    <input type="checkbox" id="opt-autodemo"> Auto-Login DTSS Demo (123456/STU)
+  </label>
+  <div class="pop-actions">
+    <button class="hw-btn" id="btn-copy">Copy</button>
+    <button class="hw-btn" id="btn-clear">Clear</button>
+    <span style="flex:1"></span>
+    <button class="hw-btn" id="btn-defaults">Defaults</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const THEMES = {
+    vt100: {
+      tag: "DEC VT100 • P31 PHOSPHOR",
+      fg: "#47ff73", screen: "#041008", chassis: "#2e2f2c", chassisDark: "#242522",
+      bezel: "#171816", accent: "#47ff73", paper: false, cols: 80
+    },
+    amber: {
+      tag: "TERMINET CRT • P3 AMBER",
+      fg: "#ffb829", screen: "#140902", chassis: "#2c2520", chassisDark: "#211c18",
+      bezel: "#181412", accent: "#ffb020", paper: false, cols: 80
+    },
+    tektronix: {
+      tag: "TEKTRONIX 4010 • STORAGE",
+      fg: "#59ffdb", screen: "#031814", chassis: "#1f2e30", chassisDark: "#182426",
+      bezel: "#11191b", accent: "#59ffdb", paper: false, cols: 80
+    },
+    p4white: {
+      tag: "GE TERMINET • P4 WHITE",
+      fg: "#e0f0ff", screen: "#090c12", chassis: "#26292d", chassisDark: "#1e2024",
+      bezel: "#14161a", accent: "#b8dcff", paper: false, cols: 80
+    },
+    tty33: {
+      tag: "TELETYPE CORP. MODEL 33 ASR",
+      fg: "#211c17", screen: "#f1ead3", chassis: "#59554e", chassisDark: "#45423c",
+      bezel: "#383630", accent: "#f2732e", paper: true, cols: 72
+    }
+  };
+
+  const TOURS = {
+    dtss: [
+      { title: "Bregman DDS Synth Study (SYDSING)", sub: "FM/additive microtonal synthesis & WAV playback", lines: ["SYNTH SYDSING", "WAVE", "SPECTRUM", "PLAY", "BYE"] },
+      { title: "DXPL 16-Point Radix-2 FFT", sub: "Scientific XPL FFT spectrum plot", lines: ["/OLD DXPLIB***:FFT/RUN"] },
+      { title: "DXPL Hardware Port Synthesizer (DDSPLAY)", sub: "Streams 2-voice FM via ABLE/DDS ports 50..58", lines: ["/OLD DXPLIB***:DDSPLAY/RUN"] },
+      { title: "DXPL Infix Compiler & Stack VM", sub: "Compiles infix expressions into COREWORD bytecode", lines: ["/OLD DXPLIB***:COMPILR/RUN"] },
+      { title: "1981 Baker Library Catalog (BAKER)", sub: "Search 1981 subject & title holdings", lines: ["BAKER", "FIND SUBJECT TIME-SHARING", "FIND TITLE SYNTHESIZER", "DISPLAY LONG 1", "BYE"] },
+      { title: "XCaliber Conference (JOIN CAMELOT)", sub: "1980 Kiewit multi-user conference & Arthurian room", lines: ["JOIN CAMELOT", "/WHO", "/SWORD", "/EXIT"] },
+      { title: "EXPLAIN CAT Easter Egg", sub: "1980 DTSS manual p. 58 ASCII cat", lines: ["EXPLAIN CAT"] }
+    ],
+    ge265: [
+      { title: "Log On & Run 1965 BASIC PIE***", sub: "Original 1965 Dartmouth BASIC Rev. 1", lines: ["123456", "BASIC", "OLD", "PIE   ***", "LIST", "RUN"] },
+      { title: "Browse 1965 GE-265 Library (LIBCAT***)", sub: "36 preserved 1965 Dartmouth programs", lines: ["OLD", "LIBCAT***", "LIST"] },
+      { title: "1965 Dartmouth ALGOL (ALGHAN***)", sub: "1965 Dartmouth ALGOL compiler on GE-235 CPU", lines: ["SYSTEM", "ALGOL", "OLD", "ALGHAN***", "RUN"] },
+      { title: "1965 Sine Wave Teletype Plot (SINPLT***)", sub: "ASCII-art Teletype plot on GE-235", lines: ["SYSTEM", "BASIC", "OLD", "SINPLT***", "RUN"] }
+    ]
+  };
+
+  const DEFAULT_CRT = {
+    scanlines: 0.38, curvature: 0.14, bloom: 0.35, vignette: 0.36, flicker: 0.08, fontSize: 15, sound: true, autoDemo: true
+  };
+
+  let state = {
+    system: "dtss",
+    theme: localStorage.getItem("dtss_terminal_theme") || "vt100",
+    baud: 0,
+    running: false,
+    statusText: "CONNECTING...",
+    crt: Object.assign({}, DEFAULT_CRT, JSON.parse(localStorage.getItem("dtss_crt_settings") || "{}"))
+  };
+  if (!THEMES[state.theme]) state.theme = "vt100";
+
+  // Terminal buffer
+  let lines = [""];
+  let overprinted = new Set();
+  let cursorRow = 0;
+  let cursorCol = 0;
+  let escState = 0; // 0=none, 1=esc, 2=csi
+  let cursorBlinkOn = true;
+  let pendingQueue = [];
+  let drainTimer = null;
+  let renderPending = false;
+
+  // LED pulse timers
+  let txTimer = null, rxTimer = null, belTimer = null;
+  function pulseLED(dotId, wrapId, timerRefName, ms) {
+    const dot = document.getElementById(dotId);
+    const wrap = document.getElementById(wrapId);
+    dot.classList.add("active");
+    wrap.classList.add("lit");
+    const clearFn = () => { dot.classList.remove("active"); wrap.classList.remove("lit"); };
+    if (timerRefName === "tx") { clearTimeout(txTimer); txTimer = setTimeout(clearFn, ms); }
+    if (timerRefName === "rx") { clearTimeout(rxTimer); rxTimer = setTimeout(clearFn, ms); }
+    if (timerRefName === "bel") { clearTimeout(belTimer); belTimer = setTimeout(clearFn, ms); }
+  }
+
+  // Web Audio Teletype & CRT synthesizer
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.crt.sound) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function playPrintClick(isTTY) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isTTY ? "triangle" : "sine";
+    osc.frequency.setValueAtTime(isTTY ? (1080 + (Math.random() * 240)) : 1850, now);
+    gain.gain.setValueAtTime(isTTY ? 0.08 : 0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (isTTY ? 0.022 : 0.011));
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.026);
+  }
+  function playCR(isTTY) {
+    if (!isTTY) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(160, now + 0.05);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.setValueAtTime(0.07, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.14);
+  }
+  function playBell(isTTY) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freqs = isTTY ? [2180, 4390] : [880];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.setValueAtTime(f, now);
+      gain.gain.setValueAtTime(idx === 0 ? 0.09 : 0.04, now);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + (isTTY ? 0.42 : 0.12));
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.45);
+    });
+  }
+
+  // Theme & Calibration Application
+  function applyThemeAndCRT() {
+    const t = THEMES[state.theme];
+    const root = document.documentElement.style;
+    root.setProperty("--fg", t.fg);
+    root.setProperty("--screen-bg", t.screen);
+    root.setProperty("--chassis", t.chassis);
+    root.setProperty("--chassis-dark", t.chassisDark);
+    root.setProperty("--bezel", t.bezel);
+    root.setProperty("--accent", t.accent);
+    root.setProperty("--scanline-alpha", (state.crt.scanlines * 0.48).toFixed(3));
+    root.setProperty("--bloom-px", (1.5 + state.crt.bloom * 8.0).toFixed(1) + "px");
+    root.setProperty("--vignette-alpha", (0.20 + state.crt.vignette * 0.65).toFixed(3));
+    root.setProperty("--flicker-alpha", (state.crt.flicker * 0.40).toFixed(3));
+    root.setProperty("--font-size", state.crt.fontSize + "px");
+    root.setProperty("--bow-radius", Math.round(14 + state.crt.curvature * 56) + "px");
+
+    const bezel = document.getElementById("bezel-well");
+    bezel.classList.toggle("paper-mode", t.paper);
+    document.getElementById("hardware-tag").textContent = t.tag;
+    document.getElementById("theme-select").value = state.theme;
+
+    const btnSound = document.getElementById("btn-sound");
+    btnSound.classList.toggle("sound-on", state.crt.sound);
+    btnSound.textContent = state.crt.sound ? "🔊" : "🔇";
+
+    localStorage.setItem("dtss_terminal_theme", state.theme);
+    localStorage.setItem("dtss_crt_settings", JSON.stringify(state.crt));
+
+    fetch("/api/resize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cols: t.cols, rows: 24 })
+    }).catch(() => {});
+
+    scheduleRender();
+  }
+
+  function updateHeaderStatus() {
+    const sysPrefix = state.system === "ge265"
+      ? "GE-265 BARE-METAL • DATANET-30 + GE-235"
+      : "DTSS RELEASE 79/80 • LINE 110";
+    document.getElementById("status-subtitle").textContent = `${sysPrefix}  •  ${state.statusText}`;
+    document.getElementById("led-onl").classList.toggle("active", state.running);
+    document.getElementById("led-onl-wrap").classList.toggle("lit", state.running);
+    document.querySelectorAll("#system-picker .seg-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.sys === state.system);
+    });
+  }
+
+  // Buffer engine
+  function processChar(ch, playSound) {
+    const t = THEMES[state.theme];
+    const cols = t.cols;
+    if (escState === 0 && ch === "\x1b") { escState = 1; return; }
+    if (escState === 1) { escState = (ch === "[") ? 2 : 0; return; }
+    if (escState === 2) {
+      const code = ch.charCodeAt(0);
+      if (code >= 0x40 && code <= 0x7e) escState = 0;
+      return;
+    }
+
+    if (ch === "\r") { cursorCol = 0; return; }
+    if (ch === "\n") {
+      cursorRow++;
+      cursorCol = 0;
+      if (cursorRow >= lines.length) lines.push("");
+      if (lines.length > 3000) {
+        const drop = lines.length - 3000;
+        lines.splice(0, drop);
+        cursorRow = Math.max(0, cursorRow - drop);
+        overprinted = new Set([...overprinted].map(r => r - drop).filter(r => r >= 0));
+      }
+      if (playSound && state.crt.sound) playCR(t.paper);
+      return;
+    }
+    if (ch === "\b" || ch === "\x7f") {
+      if (cursorCol > 0) cursorCol--;
+      return;
+    }
+    if (ch === "\x07") {
+      pulseLED("led-bel", "led-bel-wrap", "bel", 380);
+      if (state.crt.sound) playBell(t.paper);
+      return;
+    }
+    if (ch === "\t") {
+      const spaces = Math.max(1, ((Math.floor(cursorCol / 8) + 1) * 8) - cursorCol);
+      for (let i = 0; i < spaces; i++) writePrintable(" ", cols, t.paper);
+      return;
+    }
+    if (ch.charCodeAt(0) < 0x20) return;
+
+    writePrintable(ch, cols, t.paper);
+    if (playSound && state.crt.sound && ch !== " ") playPrintClick(t.paper);
+  }
+
+  function writePrintable(ch, cols, isTTY) {
+    if (cursorCol >= cols) {
+      cursorRow++;
+      cursorCol = 0;
+      if (cursorRow >= lines.length) lines.push("");
+    }
+    while (cursorRow >= lines.length) lines.push("");
+    const arr = Array.from(lines[cursorRow]);
+    while (arr.length < cursorCol) arr.push(" ");
+    if (cursorCol < arr.length) {
+      const prev = arr[cursorCol];
+      if (isTTY && prev !== " " && ch !== " " && prev !== ch) overprinted.add(cursorRow);
+      arr[cursorCol] = ch;
+    } else {
+      arr.push(ch);
+    }
+    lines[cursorRow] = arr.join("");
+    cursorCol++;
+  }
+
+  function scheduleRender() {
+    if (renderPending) return;
+    renderPending = true;
+    requestAnimationFrame(renderScreen);
+  }
+
+  function escapeHTML(s) {
+    return s.replace(/[&<>]/g, c => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"));
+  }
+
+  function renderScreen() {
+    renderPending = false;
+    const container = document.getElementById("terminal-scroll");
+    const isPaper = THEMES[state.theme].paper;
+    const atBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 32;
+
+    const parts = [];
+    for (let i = 0; i < lines.length; i++) {
+      let raw = lines[i];
+      if (isPaper) raw = raw.toUpperCase();
+      const cls = "term-line" + (isPaper && overprinted.has(i) ? " overprint" : "");
+      if (i !== cursorRow) {
+        parts.push(`<div class="${cls}">${escapeHTML(raw) || " "}</div>`);
+      } else {
+        const chars = Array.from(raw);
+        let pre = "", cur = "", suf = "";
+        if (cursorCol < chars.length) {
+          pre = chars.slice(0, cursorCol).join("");
+          cur = chars[cursorCol];
+          suf = chars.slice(cursorCol + 1).join("");
+        } else {
+          pre = raw + " ".repeat(cursorCol - chars.length);
+          cur = isPaper ? "_" : "█";
+        }
+        const curCls = "cursor-block" + (!isPaper && !cursorBlinkOn ? " blink-off" : "");
+        parts.push(`<div class="${cls}">${escapeHTML(pre)}<span class="${curCls}">${escapeHTML(cur)}</span>${escapeHTML(suf)}</div>`);
+      }
+    }
+    container.innerHTML = parts.join("");
+    if (atBottom) container.scrollTop = container.scrollHeight;
+
+    // Update Model 33 platen carriage indicator
+    const colLabel = document.getElementById("tty-col-label");
+    colLabel.textContent = `COL ${String(cursorCol + 1).padStart(2, "0")}/72`;
+    document.getElementById("tty-bell-label").classList.toggle("bell-warn", cursorCol >= 62);
+    const platen = document.getElementById("tty-platen");
+    const maxPx = Math.max(80, platen.clientWidth - 96);
+    const charW = state.crt.fontSize * 0.605;
+    document.getElementById("tty-carriage").style.transform = `translateX(${Math.min(maxPx, cursorCol * charW)}px)`;
+  }
+
+  setInterval(() => {
+    cursorBlinkOn = !cursorBlinkOn;
+    if (!THEMES[state.theme].paper) scheduleRender();
+  }, 530);
+
+  // Baud draining
+  function setBaud(baud) {
+    state.baud = baud;
+    document.querySelectorAll("#baud-picker .seg-btn").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.baud) === baud);
+    });
+    if (drainTimer) { clearInterval(drainTimer); drainTimer = null; }
+    if (baud === 0) {
+      if (pendingQueue.length) {
+        const rem = pendingQueue.splice(0);
+        for (const ch of rem) processChar(ch, false);
+        scheduleRender();
+      }
+      return;
+    }
+    const ms = baud === 110 ? 100 : 33;
+    drainTimer = setInterval(() => {
+      if (!pendingQueue.length) return;
+      const ch = pendingQueue.shift();
+      pulseLED("led-rx", "led-rx-wrap", "rx", 160);
+      processChar(ch, true);
+      scheduleRender();
+    }, ms);
+  }
+
+  function enqueueOutput(text) {
+    pulseLED("led-rx", "led-rx-wrap", "rx", 160);
+    if (state.baud === 0 && !pendingQueue.length) {
+      for (const ch of text) processChar(ch, false);
+      scheduleRender();
+    } else {
+      for (const ch of text) pendingQueue.push(ch);
+    }
+  }
+
+  // Input & Tour delivery
+  async function sendText(text, keyClick) {
+    if (!text) return;
+    pulseLED("led-tx", "led-tx-wrap", "tx", 160);
+    if (keyClick && state.crt.sound) playPrintClick(THEMES[state.theme].paper);
+    await fetch("/api/input", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    }).catch(() => {});
+  }
+
+  async function pasteLines(text) {
+    const norm = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+    for (let i = 0; i < norm.length; i++) {
+      const isLast = i === norm.length - 1;
+      if (!isLast) {
+        await sendText(norm[i] + "\r", false);
+        await new Promise(r => setTimeout(r, 55));
+      } else if (norm[i]) {
+        await sendText(norm[i], false);
+      }
+    }
+  }
+
+  async function startSystem(sys) {
+    lines = [""];
+    overprinted.clear();
+    cursorRow = 0;
+    cursorCol = 0;
+    pendingQueue = [];
+    scheduleRender();
+    await fetch("/api/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ system: sys, auto_demo: state.crt.autoDemo })
+    });
+  }
+
+  // Connect SSE stream
+  const evtSrc = new EventSource("/api/stream");
+  evtSrc.onmessage = (e) => {
+    const ev = JSON.parse(e.data);
+    if (ev.type === "output") {
+      enqueueOutput(ev.text);
+    } else if (ev.type === "status") {
+      state.running = !!ev.running;
+      state.system = ev.system || state.system;
+      state.statusText = ev.status || "READY";
+      updateHeaderStatus();
+      buildTourMenu();
+    } else if (ev.type === "audio" && state.crt.sound && ev.url) {
+      const a = new Audio(ev.url);
+      a.play().catch(() => {});
+    }
+  };
+
+  // UI Listeners
+  const termFocus = document.getElementById("terminal-focus");
+  termFocus.addEventListener("mousedown", () => setTimeout(() => termFocus.focus(), 0));
+  window.addEventListener("load", () => termFocus.focus());
+
+  termFocus.addEventListener("keydown", (e) => {
+    if (e.altKey && e.key >= "1" && e.key <= "5") {
+      const order = ["vt100", "amber", "tektronix", "p4white", "tty33"];
+      state.theme = order[Number(e.key) - 1];
+      applyThemeAndCRT();
+      e.preventDefault();
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "v") return; // handled by paste event
+    if (e.ctrlKey && e.key.toLowerCase() === "c") {
+      e.preventDefault();
+      fetch("/api/break", { method: "POST" });
+      return;
+    }
+    if (e.ctrlKey && e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      fetch("/api/eof", { method: "POST" });
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (e.key === "Enter") { e.preventDefault(); sendText("\r", true); return; }
+    if (e.key === "Backspace") { e.preventDefault(); sendText("\x7f", true); return; }
+    if (e.key === "Tab") { e.preventDefault(); sendText("\t", true); return; }
+    if (e.key === "Escape") { e.preventDefault(); sendText("\x1b", false); return; }
+    if (e.key.length === 1) {
+      e.preventDefault();
+      sendText(e.key, true);
+    }
+  });
+
+  termFocus.addEventListener("paste", (e) => {
+    const txt = (e.clipboardData || window.clipboardData).getData("text");
+    if (txt) {
+      e.preventDefault();
+      pasteLines(txt);
+    }
+  });
+
+  document.getElementById("system-picker").addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    startSystem(btn.dataset.sys);
+    termFocus.focus();
+  });
+
+  document.getElementById("theme-select").addEventListener("change", (e) => {
+    state.theme = e.target.value;
+    applyThemeAndCRT();
+    termFocus.focus();
+  });
+
+  document.getElementById("baud-picker").addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    setBaud(Number(btn.dataset.baud));
+    termFocus.focus();
+  });
+
+  document.getElementById("btn-sound").addEventListener("click", () => {
+    state.crt.sound = !state.crt.sound;
+    applyThemeAndCRT();
+    termFocus.focus();
+  });
+
+  document.getElementById("btn-break").addEventListener("click", () => {
+    pulseLED("led-bel", "led-bel-wrap", "bel", 320);
+    if (state.crt.sound) playBell(THEMES[state.theme].paper);
+    fetch("/api/break", { method: "POST" });
+    termFocus.focus();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    startSystem(state.system);
+    termFocus.focus();
+  });
+
+  function closePopovers() {
+    document.getElementById("tour-popover").classList.remove("open");
+    document.getElementById("crt-popover").classList.remove("open");
+  }
+  document.getElementById("btn-tour").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const el = document.getElementById("tour-popover");
+    const wasOpen = el.classList.contains("open");
+    closePopovers();
+    if (!wasOpen) el.classList.add("open");
+  });
+  document.getElementById("btn-crt").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const el = document.getElementById("crt-popover");
+    const wasOpen = el.classList.contains("open");
+    closePopovers();
+    if (!wasOpen) el.classList.add("open");
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".popover")) closePopovers();
+  });
+
+  function buildTourMenu() {
+    const box = document.getElementById("tour-list");
+    box.innerHTML = "";
+    (TOURS[state.system] || []).forEach(item => {
+      const b = document.createElement("button");
+      b.className = "tour-item";
+      b.innerHTML = `<div class="tour-title">${escapeHTML(item.title)}</div><div class="tour-sub">${escapeHTML(item.sub)}</div>`;
+      b.onclick = () => {
+        closePopovers();
+        pasteLines(item.lines.join("\n") + "\n");
+        termFocus.focus();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  // Calibration controls
+  function syncSliders() {
+    document.getElementById("opt-scanlines").value = state.crt.scanlines;
+    document.getElementById("opt-curve").value = state.crt.curvature;
+    document.getElementById("opt-bloom").value = state.crt.bloom;
+    document.getElementById("opt-vignette").value = state.crt.vignette;
+    document.getElementById("opt-flicker").value = state.crt.flicker;
+    document.getElementById("opt-fontsize").value = state.crt.fontSize;
+    document.getElementById("lbl-fontsize").textContent = state.crt.fontSize;
+    document.getElementById("opt-autodemo").checked = state.crt.autoDemo;
+  }
+  [["opt-scanlines", "scanlines"], ["opt-curve", "curvature"], ["opt-bloom", "bloom"],
+   ["opt-vignette", "vignette"], ["opt-flicker", "flicker"], ["opt-fontsize", "fontSize"]].forEach(([id, key]) => {
+    document.getElementById(id).addEventListener("input", (e) => {
+      state.crt[key] = Number(e.target.value);
+      if (key === "fontSize") document.getElementById("lbl-fontsize").textContent = state.crt.fontSize;
+      applyThemeAndCRT();
+    });
+  });
+  document.getElementById("opt-autodemo").addEventListener("change", (e) => {
+    state.crt.autoDemo = e.target.checked;
+    applyThemeAndCRT();
+  });
+  document.getElementById("btn-copy").addEventListener("click", () => {
+    navigator.clipboard.writeText(lines.join("\n")).catch(() => {});
+  });
+  document.getElementById("btn-clear").addEventListener("click", () => {
+    lines = [""]; overprinted.clear(); cursorRow = 0; cursorCol = 0; scheduleRender();
+  });
+  document.getElementById("btn-defaults").addEventListener("click", () => {
+    state.crt = Object.assign({}, DEFAULT_CRT);
+    syncSliders();
+    applyThemeAndCRT();
+  });
+
+  syncSliders();
+  applyThemeAndCRT();
+  buildTourMenu();
+  updateHeaderStatus();
+})();
+</script>
+</body>
+</html>

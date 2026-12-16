@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 import re
 import shutil
 import struct
@@ -999,7 +1000,7 @@ class DartmouthSynthSession:
             self.term.writeln(
                 f"SYNTHESIZED {stats['events']} EVENTS ({stats['duration_sec']:.2f} SEC) -> {out_path}"
             )
-            if self.term.interactive:
+            if self.term.interactive and not os.environ.get("DTSS_NO_HOST_AUDIO"):
                 player = (
                     shutil.which("afplay")
                     or shutil.which("aplay")

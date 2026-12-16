@@ -3,7 +3,7 @@
 Zero-dependency Python 3 emulators of the **Dartmouth Time-Sharing System (DTSS)** across two historic eras:
 
 1. **`ge265.py` — Bare-Metal 1965 GE-265 Hardware Emulator** (original 1965 machine code!)
-2. **`dtss.py` — 1979/1980 DTSS Shell Emulator** (`SIMON`, SBASIC, ALGOL 60, `:MUD` multi-user catalog)
+2. **`dtss.py` — 1979/1980 DTSS Shell Emulator** (`SIMON`, SBASIC, ALGOL 60, DXPL/XPL, Dartmouth Digital Synthesizer, `:MUD` multi-user catalog)
 
 ---
 
@@ -64,6 +64,8 @@ A high-level emulator of the **1979/1980 Dartmouth Time-Sharing System (DTSS)** 
 - *A User's Guide to the DTSS Program Library* (Oct 1972)
 - *Dartmouth BASIC* (4th–6th Edition & SBASIC extensions)
 - *Dartmouth ALGOL* (Stephen J. Garland, Sept 1964 / Mar 1965)
+- *A Compiler Generator* (McKeeman, Horning & Wortman, 1970) & *Scientific XPL for ABLE* (New England Digital, 1978)
+- *Bregman Electronic Music Studio & Dartmouth Digital Synthesizer* (Jon Appleton, Sydney A. Alonso & Cameron Jones, 1973–1979)
 
 ### Quick Start (`dtss.py`)
 
@@ -97,16 +99,132 @@ python3 dtss.py --mixed-case      # Allow lowercase keyboard input (auto-UPPERCA
 - **Hierarchical Catalogs & File Security:** Subcatalogs (`CREATE`, `ENTER`, `ENTER *MYCAT`), full `CATALOG` options (`ALL`, `ACCESS`, `OACCESSES`, `OF ***`, `CURRENT`), and dual unprotected/protected access permission sets (`R W A L X C P G F`) with file passwords (`SAVE MYFILE,PASS;RPL,RWAL`).
 - **Dartmouth BASIC & SBASIC:** Full interpreter with `MAT` matrix algebra (`MAT READ`, `MAT PRINT`, `MAT INV`, `DET`, `TRN`, `ZER`, `CON`, `IDN`), `FILE #n:` I/O (`MORE #n`, `RESET`, `SCRATCH`, `"*"` scratch files), `CHANGE`, `SEG$`, `PRINT USING`, `DEF FN`/`FNEND`, `LIBRARY`/`SUB`/`CALL`, and SBASIC `DO WHILE/LOOP`, multi-line `IF/THEN/ELSE/CONTINUE`, and `DEFINE/DEFEND`.
 - **1964 Dartmouth ALGOL 60:** Switch to `SYSTEM ALGOL` (or `OLD ALGOLIB***:PRIMES`) for block-structured ALGOL 60 with `PROCEDURE` recursion, `ARRAY`, `SWITCH`, `FOR ... STEP ... UNTIL / WHILE`, `DATA`/`READATA`, `PRINT`, `$` base-10 exponents, `\` integer division, and `IMPLY`/`EQUIV`.
+- **Dartmouth DXPL / XPL / Scientific XPL:** Switch to `SYSTEM DXPL` (or `SYSTEM XPL`, DTSS System Code `0o14`) for PL/I-derived systems programming with `LITERALLY` macros, `FIXED`/`BIT(n)`/`CHARACTER`/`FLOATING` types, `0..N` arrays, `INITIAL`/`DATA`, `DO ... TO ... BY`, `DO WHILE`, `DO CASE`, recursive `PROCEDURE`s, `SUBSTR`/`BYTE`/`SHL`/`SHR`/`||`, Scientific XPL math, and virtual ABLE/DDS `WRITE(port)`/`READ(port)` I/O.
+- **Bregman Electronic Music Studio & Dartmouth Digital Synthesizer (`SYNTH` / `SCRIPT` / `DDS` / `MUSIC`):** Interactive digital synthesis honoring Jon Appleton, Sydney A. Alonso, and Cameron Jones, featuring `KLANG` (2-op FM), `SING` (16-partial additive), and `WIND` engines, Cameron Jones's alphanumeric `SCRIPT` score notation (including Appleton microtonal cent offsets like `C4+25C`), Teletype ASCII oscilloscope (`WAVE`) and Bessel/harmonic spectrum plots (`SPECTRUM`), pure-Python 16-bit PCM `.wav` rendering (`RENDER`), and interactive playback (`PLAY`).
 - **Curated Late-70s / Early-80s `***` Program Library & Sublibraries** (run `LIBINDEX***` to search by keyword; all source code is readable in `SCODELIB***`):
   - *System & Docs:* `CCNEWS***`, `DOCUMENT***`, `SUBLIBS***`, `NEWFILE***`, `LIBINDEX***`, `SUGGEST***`, `SBINDENT***`, `BASICLIB***:DATESUBS`
   - *Classic Games (`GAMES***` & top-level `***`):* `STARTREK***`, `WUMPUS***`, `ADVENT***`, `HAMURABI***`, `OREGON***`, `ELIZA***`, `HANGMAN***`, `MASTER***`, `CIVILW***`, `BATNUM***`, `BANDIT***`, `BLACK1***`, `DIGITS***`, `FOOTBALL***`, `LIFE***`
   - *Simulations (`SIMLIB***`):* `WORLD` (Meadows *Limits to Growth* 1970–2050), `LUNAR79` (SBASIC Apollo lander), `KING`, `QUEUE` (Kiewit M/M/1 load model)
   - *Text & Printer Tools (`TEXTLIB***`):* `RUNOFF***` (dot-command document formatter), `BANNER***` (block-letter line-printer banner), `KWIC` (keyword-in-context indexer)
-  - *Math, Signal Processing & Finance (`MATHLIB***`):* `MATDEMO***`, `SOLVE`, `CURVEFIT` (`MAT TRN`/`MAT INV`), `DFT` (Fourier spectrum + ASCII plot), `REGRESS` (IMPRESS statistics), `FINANCE` (Tuck School amortization)
+  - *Math, Signal Processing & Finance (`MATHLIB***`):* `MATDEMO***`, `SOLVE`, `CURVEFIT` (`MAT TRN`/`MAT INV`), `DFT` (Fourier spectrum + ASCII plot), `REGRESS` (IMPRESS statistics), `FINANCE` (Tuck School amortization), `MARKOV` (Kemeny & Snell), `RK4ODE` (Kreider), `MONTEPI` (Snell)
+  - *Physics & Astronomy (`PHYSLIB***`, Project COEXIST):* `SCHROD`, `WAVES`, `ORBIT`, `WHDWARF` (Wegner white-dwarf astrophysics)
+  - *Chemistry (`CHEMLIB***`):* `TITRATE`, `KINETICS` (Spencer amine catalysis), `HUCKEL` (Ditchfield HMO), `MOLWT`
+  - *Thayer School of Engineering (`ENGINLIB***`):* `RLC`, `BEAM`, `HEAT1D`, `PIPEFLOW` (Wallis)
+  - *Biology & Dartmouth Medical School (`BIOLIB***`):* `LOTKA`, `HARDYW`, `ENZYME`, `PHARMK`, `SIR`
+  - *Earth Sciences / Geology (`GEOLIB***`):* `RADDATE`, `SEISMO`, `STRIKE`
+  - *Sociology & Project IMPRESS (`SOCLIB***`):* `IMPRESS` (Meyers/Davis survey crosstab), `CHISQ`
+  - *Economics & Tuck School (`ECONLIB***`):* `LEONTIEF` (`MAT INV`), `ISLM`, `NPVIRR`, `COBWEB`
+  - *Psychology (`PSYCHLIB***`):* `SIGDET`, `RESWAG`, `PSYCHOPH` (Baird)
+  - *Classics, Languages & Philosophy (`LANGLIB***`):* `LATIN` (Waite *Calculi*), `RASSIAS`, `TRUTHTBL` (Gert/Moor), `STYLOM`
+  - *Geography (`GEOGLIB***`):* `GRTCIRC` (Huke), `GRAVITY`
   - *Structured SBASIC (`SBASIC***`):* `QUICKSORT`, `MAZE`
   - *Multi-User Conferencing (`CONFLIB***` & `XCALIBER` / `JOIN` / `LIN`):* `XCALIBER***` (`XCALIBUR***` / `X$C***` — Conference `XYZ` "the Con", Arthurian `CAMELOT` with `/SWORD` & `/JOUST`, `KIEWIT` Terminal Room), plus sister conferences `CONFLIB***:FANTASIE` and `CONFLIB***:SPECTRE` (try `XCALIBER`, `JOIN XYZ`, or `LIN XYZ * X$C` at `READY`!)
-  - *Baker Library Online Catalog (`BAKER` / `LIBRARY` / `DCIS`):* 1979–1982 BRS/DTSS Pilot terminal catalog with Boolean `AND`/`OR`/`NOT`, `$` truncation, BRS paragraph tags (`.AU.`, `.TI.`, `.DE.`), numbered search sets (`S1 AND S2`), `DISPLAY LONG`/`MARC`, and **BOTH** a 45-volume offline 1981 Dartmouth branch catalog (Baker, Kresge, Feldberg, Dana, Sanborn, Sherman Art, Paddock Music, Special Collections) **AND** a live pre-1983 bridge (`BAKER LIVE` or `LIVE ON`) to Dartmouth College Library's real public Alma SRU server (`01DCL_INST`) returning genuine Dartmouth MARC21 records and shelf holdings!
+  - *Baker Library Online Catalog (`BAKER` / `LIBRARY` / `DCIS`):* 1979–1982 BRS/DTSS Pilot terminal catalog with Boolean `AND`/`OR`/`NOT`, `$` truncation, BRS paragraph tags (`.AU.`, `.TI.`, `.DE.`), numbered search sets (`S1 AND S2`), `DISPLAY LONG`/`MARC`, and **BOTH** a 72-volume offline 1981 Dartmouth branch catalog (Baker, Kresge, Feldberg, Dana, Sanborn, Sherman Art, Paddock Music, Special Collections) **AND** a live pre-1983 bridge (`BAKER LIVE` or `LIVE ON`) to Dartmouth College Library's real public Alma SRU server (`01DCL_INST`) returning genuine Dartmouth MARC21 records and shelf holdings!
   - *Dartmouth ALGOL 60 (`ALGOLIB***`):* `PRIMES`, `FACT`, `STATS`, `INTEGRAL`
+  - *Dartmouth DXPL / Scientific XPL (`DXPLIB***`):* `HELLO`, `SIEVE`, `EXPRCALC`, `FMSPECT`, `ABLEIO`
+  - *Bregman Electronic Music Studio (`MUSLIB***`):* `BREGMAN`, `EARTRAIN` (Sloan CAI ear-training), `FMCHART`, `KLANGSIM` (DXPL wavetable), `SCRIPT`, `SYDSING`
+
+> **Historical Accuracy Note:** While `ge265/src1965/` preserves genuine 1965 Dartmouth GE-265 machine code and library programs, the `dtss/` DXPL compiler, Dartmouth Digital Synthesizer (`SYNTH`), and clean-room departmental libraries (`DXPLIB***`, `MUSLIB***`, `PHYSLIB***`, `CHEMLIB***`, `ENGINLIB***`, `BIOLIB***`, `GEOLIB***`, `SOCLIB***`, `ECONLIB***`, `PSYCHLIB***`, `LANGLIB***`, `GEOGLIB***`) are modern clean-room reconstructions/demonstrations based on published documentation rather than recovered archival artifacts.
+
+### Things to Try (Interactive Walkthroughs)
+
+Launch `python3 dtss.py --demo` (add `--baud 110` for Model 33 Teletype pacing) and try any of the following at `READY`:
+
+#### 1. Play & Visualize Digital Synthesis in the Bregman Studio (`SYNTH`)
+
+When run interactively on macOS/Linux (`afplay`/`aplay`/`paplay`), `PLAY` synthesizes 16-bit PCM WAV files into `~/.dtss/audio/` and plays them live:
+
+```text
+SYNTH
+STUDY SYDSING           ! Microtonal 2-voice FM/additive study (after Appleton's 1976 piece)
+WAVE                    ! Teletype ASCII oscilloscope
+SPECTRUM                ! FM Bessel sideband bar chart
+PLAY                    ! Synthesize & play audio
+TIMBRE BELL
+SET FM_INDEX 4.2
+PLAY E5                 ! Ring a Chowning/Appleton FM bell
+CLEAR
+PITCH C4 D4+25C E4-14C G4 C5
+RHYTHM 8 8 8 4 2
+PLAY                    ! Hear a microtonal Cameron Jones SCRIPT phrase
+STORE MYTUNE            ! Save to your DTSS catalog
+BYE
+```
+
+#### 2. Write, Compile & Run `DXPL` / `Scientific XPL`
+
+```text
+/OLD DXPLIB***:EXPRCALC/RUN    ! Recursive-descent arithmetic parser in DXPL
+/OLD DXPLIB***:ABLEIO/RUN      ! Virtual NED ABLE 16-bit I/O ports & phase accumulator
+/OLD MUSLIB***:KLANGSIM/RUN    ! 12-bit DDS wavetable & ADSR envelope in DXPL
+```
+
+Or write and compile your own (`COMPILE` creates an `OBJECT` file that blocks `LIST`, just like Kiewit's DTSS):
+
+```text
+NEW TESTXPL
+SYSTEM XPL
+100 DECLARE TRUE LITERALLY '1';
+110 DECLARE I FIXED;
+120 DO I = 1 TO 6;
+130   OUTPUT = '2^' || I || ' = ' || SHL(1, I);
+140 END;
+150 EOF
+COMPILE
+LIST
+RUN
+```
+
+#### 3. Tour Dartmouth's Departments with `/` Command Sequences
+
+- **Physics & Astronomy (`PHYSLIB***`):**
+  - `/OLD PHYSLIB***:WHDWARF/RUN` — 40 Eridani B gravitational redshift (`23.45 km/s`, honoring Gary Wegner)
+  - `/OLD PHYSLIB***:SCHROD/RUN` — 1D quantum well wavefunctions $|\psi_n(x)|^2$ (Project COEXIST)
+  - `/OLD PHYSLIB***:WAVES/RUN` — Two-slit diffraction/interference ASCII fringe plot
+- **Chemistry (`CHEMLIB***`):**
+  - `/OLD CHEMLIB***:MOLWT/RUN` — Enter `C27H46O` (cholesterol), `C8H10N4O2` (caffeine), or `NA2SO4`
+  - `/OLD CHEMLIB***:KINETICS/RUN` — Amine-catalyzed reaction decay & half-life (honoring Thomas A. Spencer)
+  - `/OLD CHEMLIB***:HUCKEL/RUN` — Benzene $\pi$-topology matrix & resonance energy via `MAT` ops (honoring Robert Ditchfield)
+- **Engineering, Biology & Geology (`ENGINLIB***`, `BIOLIB***`, `GEOLIB***`):**
+  - `/OLD ENGINLIB***:RLC/RUN`, `/OLD ENGINLIB***:HEAT1D/RUN`, `/OLD ENGINLIB***:PIPEFLOW/RUN` (Thayer School / Wallis)
+  - `/OLD BIOLIB***:LOTKA/RUN` (predator–prey oscillation), `/OLD BIOLIB***:SIR/RUN` (epidemic curve)
+  - `/OLD GEOLIB***:RADDATE/RUN` (C-14, K–Ar & Rb–Sr isochron age dating)
+- **Social Sciences, Economics, Math, Psychology, Humanities & Geography:**
+  - `/OLD SOCLIB***:IMPRESS/RUN` — Project IMPRESS survey crosstabs & Pearson $\chi^2$
+  - `/OLD ECONLIB***:LEONTIEF/RUN` (`MAT INV` input–output), `/OLD MATHLIB***:MARKOV/RUN` (Kemeny & Snell's Land of Oz)
+  - `/OLD PSYCHLIB***:RESWAG/RUN` (Rescorla–Wagner learning curve)
+  - `/OLD LANGLIB***:LATIN/RUN` (Waite *Calculi*), `/OLD LANGLIB***:RASSIAS/RUN`, `/OLD LANGLIB***:TRUTHTBL/RUN`
+  - `/OLD GEOGLIB***:GRTCIRC/RUN` — Great-circle distance & bearing from Hanover, NH (honoring Robert E. Huke)
+
+#### 4. Query Baker Library Offline (1981) or LIVE (`01DCL_INST`)
+
+```text
+BAKER
+FIND AUTHOR WEGNER
+FIND AUTHOR SPENCER
+FIND AUTHOR APPLETON
+DISPLAY MARC 1
+LIVE ON
+SET YEAR ALL
+FIND AUTHOR WEGNER      ! Queries Dartmouth College Library's live Alma SRU server
+BYE
+```
+
+#### 5. Kiewit Conferencing, Classic Games, Permissions & Easter Eggs
+
+- `JOIN CAMELOT` — Enter XCaliber (`X$C`) and try `/SWORD`, `/JOUST LANCELOT`, `/WHO`, `/ROOMS`.
+- `/OLD STARTREK***/RUN`, `/OLD ADVENT***/RUN`, `/OLD ELIZA***/RUN`, `/OLD SIMLIB***:WORLD/RUN`.
+- `EXPLAIN CAT` — Authentic ASCII-art cat easter egg from p. 58 of the 1980 DTSS manual.
+- `OLD *431887:HELLO` / `RUN`, `OLD *431887:SECRET,KIEWIT`, or `HELLO` as Kemeny (`431887,KEM`) to unlock `OLD *431887:GRPDEMO`.
+- `/OLD BANNER***/RUN` and `/OLD LIBINDEX***/RUN` (search by keyword: `MUSIC`, `WEGNER`, `COEXIST`, `XPL`, `TUCK`).
+
+#### 6. Boot the Real 1965 Bare-Metal GE-265 Machine Code
+
+```bash
+python3 ge265.py --tty33
+```
+
+Log in as `123456`, choose `BASIC` -> `OLD` -> `PIE   ***` -> `RUN` (or switch via `SYSTEM` -> `ALGOL` -> `OLD ALGHAN***` -> `RUN`) to watch the preserved 1965 Datanet-30 Executive and GE-235 compilers run live at 110 baud.
 
 ---
 
@@ -126,10 +244,16 @@ dtss/
   simon.py           # SIMON executive, LOGIN, EDIT, PERFORM, MAIL, CATALOG
   basic.py           # Dartmouth BASIC (4th-6th Ed.) + SBASIC + MAT + FILE I/O
   algol.py           # 1964 Dartmouth ALGOL 60 interpreter
+  xpl.py             # Dartmouth DXPL / XPL / Scientific XPL compiler & interpreter
+  music.py           # Bregman Studio Dartmouth Digital Synthesizer (KLANG/SING/SCRIPT)
   fs.py              # Hierarchical :MUD filesystem & dual access permissions
   explain.py         # Online EXPLAIN help tree (including EXPLAIN CAT)
   library.py         # Public program library (***) & sublibraries
   library_70s80s.py  # Late-70s/early-80s games, sims, tools & XCaliber (X$C)
+  library_xpl_music.py # DXPLIB*** and MUSLIB*** (Bregman Studio / DDS) libraries
+  library_sciences.py  # PHYSLIB***, CHEMLIB***, and expanded MATHLIB*** libraries
+  library_eng_bio_geo.py # ENGINLIB***, BIOLIB***, and GEOLIB*** libraries
+  library_soc_hum.py   # SOCLIB***, ECONLIB***, PSYCHLIB***, LANGLIB***, GEOGLIB***
   baker_catalog.py   # 1979-1982 Baker Library BRS catalog + live Dartmouth SRU
   tty.py             # Terminal/Teletype I/O, baud pacing & live uppercase echo
 

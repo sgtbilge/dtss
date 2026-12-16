@@ -1,0 +1,396 @@
+"""Curated DTSS Public Sublibraries for DXPL (DXPLIB***) and
+the Bregman Electronic Music Studio / Dartmouth Digital Synthesizer (MUSLIB***).
+
+NOTE: All programs, scores, and reference notes in this module are modern
+clean-room reconstructions/demonstrations written for this emulator from
+published historical descriptions. They are NOT preserved historical DTSS,
+Bregman Studio, or New England Digital software artifacts.
+"""
+
+from __future__ import annotations
+
+# ----------------------------------------------------------------------
+# DXPLIB*** — Dartmouth DXPL / XPL / Scientific XPL Programs
+# ----------------------------------------------------------------------
+
+DXPL_HELLO_SRC = """100 /* NAME: DXPLIB***:HELLO  (SYSTEM DXPL) */
+110 /* DESCRIPTION: Introduction to Dartmouth DXPL (LITERALLY, OUTPUT, ||, DO) */
+115 /* NOTE: Modern clean-room demonstration (not a preserved historical artifact). */
+120 DECLARE TRUE LITERALLY '1', FALSE LITERALLY '0';
+130 DECLARE GREETING CHARACTER INITIAL('WELCOME TO DARTMOUTH DXPL (XPL)');
+140 DECLARE I FIXED, ACCUM FIXED;
+150
+160 OUTPUT = GREETING;
+170 OUTPUT = 'COMPILER: DTSS XPL / SCIENTIFIC XPL (SYSTEM CODE 14 OCTAL)';
+180 ACCUM = 0;
+190 DO I = 1 TO 6;
+200    ACCUM = ACCUM + I * I;
+210    OUTPUT = 'I = ' || I || '   I^2 = ' || (I * I) || '   SUM = ' || ACCUM;
+220 END;
+230 IF ACCUM = 91 & TRUE THEN
+240    OUTPUT = 'CHECK PASSED: SUM OF SQUARES(1..6) = ' || ACCUM;
+250 EOF
+"""
+
+DXPL_SIEVE_SRC = """100 /* NAME: DXPLIB***:SIEVE  (SYSTEM DXPL) */
+110 /* DESCRIPTION: Sieve of Eratosthenes using XPL BIT(1) array & PROCEDURE */
+115 /* NOTE: Modern clean-room demonstration (not a preserved historical artifact). */
+120 DECLARE LIMIT LITERALLY '60', TRUE LITERALLY '1', FALSE LITERALLY '0';
+130 DECLARE IS_PRIME(LIMIT) BIT(1);
+140 DECLARE N FIXED, K FIXED, COUNT FIXED;
+150
+160 PRINT_PRIMES: PROCEDURE(MAX_N);
+170    DECLARE MAX_N FIXED, LINE CHARACTER, P FIXED, FOUND FIXED;
+180    LINE = 'PRIMES <= ' || MAX_N || ':';
+190    FOUND = 0;
+200    DO P = 2 TO MAX_N;
+210       IF IS_PRIME(P) THEN DO;
+220          LINE = LINE || ' ' || P;
+230          FOUND = FOUND + 1;
+240       END;
+250    END;
+260    OUTPUT = LINE;
+270    OUTPUT = 'TOTAL PRIMES FOUND = ' || FOUND;
+280 END PRINT_PRIMES;
+290
+300 DO N = 2 TO LIMIT;
+310    IS_PRIME(N) = TRUE;
+320 END;
+330
+340 DO N = 2 TO LIMIT;
+350    IF IS_PRIME(N) THEN DO;
+360       K = N * N;
+370       DO WHILE K <= LIMIT;
+380          IS_PRIME(K) = FALSE;
+390          K = K + N;
+400       END;
+410    END;
+420 END;
+430
+440 CALL PRINT_PRIMES(LIMIT);
+450 EOF
+"""
+
+DXPL_EXPRCALC_SRC = """100 /* NAME: DXPLIB***:EXPRCALC  (SYSTEM DXPL) */
+110 /* DESCRIPTION: Recursive-descent arithmetic expression parser in DXPL */
+115 /* NOTE: Modern clean-room demonstration (not a preserved historical artifact). */
+120 DECLARE SRC CHARACTER, POS FIXED, SLEN FIXED;
+125 DECLARE TRUE_FLAG LITERALLY '1';
+130
+140 SKIP_WS: PROCEDURE;
+150    DO WHILE POS < SLEN;
+160       IF BYTE(SRC, POS) ~= 32 THEN RETURN;
+170       POS = POS + 1;
+180    END;
+190 END SKIP_WS;
+200
+210 PARSE_EXPR: PROCEDURE FIXED RECURSIVE;
+220    DECLARE VAL FIXED, OP FIXED, RHS FIXED, CODE FIXED;
+230    VAL = PARSE_TERM;
+240    DO WHILE TRUE_FLAG;
+250       CALL SKIP_WS;
+260       IF POS >= SLEN THEN RETURN VAL;
+270       OP = BYTE(SRC, POS);
+280       IF OP = 43 THEN CODE = 0;
+290       ELSE IF OP = 45 THEN CODE = 1;
+300       ELSE RETURN VAL;
+310       POS = POS + 1;
+320       RHS = PARSE_TERM;
+330       DO CASE CODE;
+340          VAL = VAL + RHS;
+350          VAL = VAL - RHS;
+360       END;
+370    END;
+380 END PARSE_EXPR;
+390
+400 PARSE_TERM: PROCEDURE FIXED RECURSIVE;
+410    DECLARE VAL FIXED, OP FIXED, RHS FIXED, CODE FIXED;
+420    VAL = PARSE_FACTOR;
+430    DO WHILE TRUE_FLAG;
+440       CALL SKIP_WS;
+450       IF POS >= SLEN THEN RETURN VAL;
+460       OP = BYTE(SRC, POS);
+470       IF OP = 42 THEN CODE = 0;
+480       ELSE IF OP = 47 THEN CODE = 1;
+490       ELSE RETURN VAL;
+500       POS = POS + 1;
+510       RHS = PARSE_FACTOR;
+520       DO CASE CODE;
+530          VAL = VAL * RHS;
+540          VAL = VAL / RHS;
+550       END;
+560    END;
+570 END PARSE_TERM;
+580
+590 PARSE_FACTOR: PROCEDURE FIXED RECURSIVE;
+600    DECLARE CH FIXED, ACC FIXED;
+610    CALL SKIP_WS;
+620    IF POS >= SLEN THEN RETURN 0;
+630    CH = BYTE(SRC, POS);
+640    IF CH = 40 THEN DO; /* '(' */
+650       POS = POS + 1;
+660       ACC = PARSE_EXPR;
+670       CALL SKIP_WS;
+680       IF POS < SLEN & BYTE(SRC, POS) = 41 THEN POS = POS + 1;
+690       RETURN ACC;
+700    END;
+710    ACC = 0;
+720    DO WHILE POS < SLEN;
+730       CH = BYTE(SRC, POS);
+740       IF CH < 48 | CH > 57 THEN RETURN ACC;
+750       ACC = ACC * 10 + (CH - 48);
+760       POS = POS + 1;
+770    END;
+780    RETURN ACC;
+790 END PARSE_FACTOR;
+800
+810 EVAL_LINE: PROCEDURE(E);
+820    DECLARE E CHARACTER, ANS FIXED;
+830    SRC = E;
+840    POS = 0;
+850    SLEN = LENGTH(SRC);
+860    ANS = PARSE_EXPR;
+870    OUTPUT = '  ' || SUBSTR(SRC, 0) || '  =>  ' || ANS;
+880 END EVAL_LINE;
+890
+900 OUTPUT = 'DXPL RECURSIVE-DESCENT EXPRESSION EVALUATOR';
+920 CALL EVAL_LINE('3 + 4 * (2 + 5)');
+930 CALL EVAL_LINE('(100 - 25) / 3 + 7');
+940 CALL EVAL_LINE('2 * (3 + 4 * (5 - 1))');
+950 EOF
+"""
+
+DXPL_FMSPECT_SRC = """100 /* NAME: DXPLIB***:FMSPECT  (SYSTEM DXPL / SCIENTIFIC XPL) */
+110 /* DESCRIPTION: Scientific XPL FM synthesis waveform & timbre table */
+115 /* NOTE: Modern clean-room demonstration (not a preserved historical artifact). */
+120 DECLARE TWO_PI LITERALLY '6.2831853';
+130 DECLARE PHASE FLOATING, CARRIER FLOATING, MODULATOR FLOATING;
+140 DECLARE FM_INDEX FLOATING, AMP FLOATING;
+150 DECLARE I FIXED, BARS FIXED, K FIXED, LINE CHARACTER;
+160
+170 CARRIER = 1.0;
+180 MODULATOR = 2.0;
+190 FM_INDEX = 2.2;
+200
+210 OUTPUT = 'SCIENTIFIC XPL -- FM TIMBRE WAVEFORM (C:M = 1:2, I = 2.2)';
+220 PRINT 'STEP', 'PHASE', 'SAMPLE';
+230 DO I = 0 TO 15;
+240    PHASE = FLOATING(I) / 16.0;
+250    AMP = SIN(TWO_PI * CARRIER * PHASE + FM_INDEX * SIN(TWO_PI * MODULATOR * PHASE));
+260    BARS = INT((AMP + 1.0) * 14.0 + 0.5);
+270    LINE = '';
+280    DO K = 1 TO BARS;
+290       LINE = LINE || ' ';
+300    END;
+310    LINE = LINE || '*';
+320    OUTPUT = SUBSTR('0' || I, LENGTH('0' || I) - 2, 2) || '  ' || LINE;
+330 END;
+340 EOF
+"""
+
+DXPL_ABLEIO_SRC = """100 /* NAME: DXPLIB***:ABLEIO  (SYSTEM DXPL / SCIENTIFIC XPL) */
+110 /* DESCRIPTION: NED ABLE 16-bit virtual I/O port & DDS phase accumulator */
+115 /* NOTE: Modern clean-room demonstration (not a preserved historical artifact). */
+120 DECLARE STATUS_PORT LITERALLY '0', VOICE_PORT LITERALLY '1';
+130 DECLARE FREQ_PORT LITERALLY '2', INDEX_PORT LITERALLY '3';
+140 DECLARE FREQ_HZ(3) FIXED DATA(262, 330, 392, 523);
+150 DECLARE I FIXED, PHASE FIXED, INC FIXED, STATUS FIXED;
+160
+170 OUTPUT = 'NED ABLE / DDS VIRTUAL I/O PORT MONITOR';
+180 STATUS = READ(STATUS_PORT);
+190 OUTPUT = 'ABLE CONSOLE STATUS PORT(0) = ' || STATUS;
+200 DO I = 0 TO 3;
+210    WRITE(VOICE_PORT) = I + 1;
+220    WRITE(FREQ_PORT) = FREQ_HZ(I);
+230    WRITE(INDEX_PORT) = (I + 1) * 2;
+240    INC = SHL(FREQ_HZ(I), 4);
+250    PHASE = SHR(INC * 3, 2) & "(3)377";
+260    OUTPUT = 'VOICE ' || READ(VOICE_PORT) || '  FREQ=' || READ(FREQ_PORT)
+270       || ' HZ  IDX=' || READ(INDEX_PORT) || '  ACC=' || OCTAL(PHASE) || ' (OCT)';
+280 END;
+290 EOF
+"""
+
+
+# ----------------------------------------------------------------------
+# MUSLIB*** — Bregman Electronic Music Studio & DDS Library
+# ----------------------------------------------------------------------
+
+MUSLIB_BREGMAN_TEXT = """DARTMOUTH ELECTRONIC MUSIC STUDIO (BREGMAN STUDIO) & THE DDS
+================================================================
+
+1. HISTORY AT DARTMOUTH COLLEGE (1967-1980)
+   - 1967: Composer Jon Appleton founded Dartmouth's electronic music
+     studio (later named the Bregman Electronic Music Studio in honor of
+     Gerald Bregman '54, with support from President John G. Kemeny).
+   - 1972-1975: Jon Appleton (Music), Sydney A. Alonso (Thayer School of
+     Engineering), and undergraduate programmer Cameron Jones developed
+     the Dartmouth Digital Synthesizer (DDS), funded in part by an Alfred
+     P. Sloan Foundation grant for Computer-Assisted Instruction (CAI).
+   - 1976: Smithsonian Folkways released "The Dartmouth Digital
+     Synthesizer" (FTS 33442), featuring Jon Appleton's "Georganna's
+     Farewell", Lars-Gunnar Bodin's "Bilder", Russell Pinkston's
+     "Emergence", and William Brunson's "Tapestry I".
+   - 1976-1978: Alonso and Jones founded New England Digital (NED) in
+     Norwich, Vermont, building the 16-bit ABLE processor, Scientific
+     XPL (DXPL-family) compiler, and the commercial Synclavier.
+   - 1978: Folkways released Appleton's "Music for Synclavier and Other
+     Digital Systems" (FTS 33445), including "The Sydsing Camklang"
+     (named for SYDney, SING, CAMeron, and KLANG).
+
+2. SYNTHESIS LANGUAGES & TOOLS IN THIS DTSS INSTALLATION
+   Type SYNTH (or SCRIPT, DDS, MUSIC) at SIMON's READY prompt to launch
+   the interactive Dartmouth Digital Synthesizer:
+     - KLANG    2-operator Frequency Modulation (FM) synthesis
+     - SING     16-partial additive harmonic synthesis
+     - WIND     Soft-attack FM with breath modulation
+     - SCRIPT   Cameron Jones's alphanumeric PITCH/RHYTHM score language
+                supporting microtonal cent offsets (e.g. C4+25C, A4-33C)
+
+3. MUSLIB*** PROGRAMS & SCORES
+   OLD MUSLIB***:BREGMAN     This historical reference note (DATA)
+   OLD MUSLIB***:EARTRAIN    Sloan CAI interval & ratio ear-training tutor
+   OLD MUSLIB***:FMCHART     FM sideband & microtonal tuning calculator
+   OLD MUSLIB***:KLANGSIM    Cameron Jones KLANG/SING DXPL wavetable demo
+   OLD MUSLIB***:SCRIPT      Two-voice SCRIPT score (load via LOAD MUSLIB***:SCRIPT)
+   OLD MUSLIB***:SYDSING     Microtonal study inspired by The Sydsing Camklang
+
+NOTE: The programs, SCRIPT scores, and synthesis engine in MUSLIB*** and
+SYNTH are modern clean-room reconstructions modeled after published accounts,
+NOT recovered historical Dartmouth, Bregman Studio, or NED software artifacts.
+"""
+
+MUSLIB_EARTRAIN_SRC = """100 'NAME: MUSLIB***:EARTRAIN
+110 'BY: Bregman Electronic Music Studio (Sloan Foundation CAI Study)
+120 'DESCRIPTION: Interactive musical interval & just-intonation ratio trainer
+125 'NOTE: Modern clean-room reconstruction (not a preserved historical artifact).
+130 PRINT "DARTMOUTH BREGMAN STUDIO -- CAI EAR-TRAINING & RATIO TUTOR"
+140 PRINT "1 = JUST INTONATION RATIO TABLE"
+150 PRINT "2 = INTERVAL IDENTIFICATION QUIZ"
+160 PRINT "0 = EXIT"
+170 PRINT "CHOICE";
+180 INPUT C
+190 IF C = 0 THEN 500
+200 IF C = 1 THEN 240
+210 IF C = 2 THEN 330
+220 GOTO 170
+240 PRINT
+250 PRINT "INTERVAL"; TAB(22); "RATIO"; TAB(34); "CENTS (JUST)"; TAB(50); "12-TET HZ (C4=261.63)"
+260 RESTORE
+270 FOR I = 1 TO 6
+280 READ N$, R$, CJ, HZ
+290 PRINT N$; TAB(22); R$; TAB(34); CJ; TAB(50); HZ
+300 NEXT I
+310 PRINT
+320 GOTO 170
+330 PRINT
+340 LET S = 0
+350 RESTORE
+360 FOR I = 1 TO 6
+370 READ N$, R$, CJ, HZ
+380 IF I > 3 THEN 430
+390 PRINT "QUESTION "; I; ": WHICH INTERVAL HAS FREQUENCY RATIO "; R$; " ("; CJ; " CENTS)?"
+400 INPUT A$
+410 IF UCASE$(A$) = N$ THEN 420
+415 PRINT "  CLOSE -- EXPECTED "; N$
+418 GOTO 430
+420 PRINT "  CORRECT!"
+425 LET S = S + 1
+430 NEXT I
+440 PRINT "SCORE: "; S; " OUT OF 3."
+450 PRINT
+460 GOTO 170
+470 DATA "UNISON", "1:1", 0, 261.63
+475 DATA "MAJOR THIRD", "5:4", 386.3, 329.63
+480 DATA "PERFECT FOURTH", "4:3", 498.0, 349.23
+485 DATA "PERFECT FIFTH", "3:2", 702.0, 392.00
+490 DATA "MAJOR SIXTH", "5:3", 884.4, 440.00
+495 DATA "OCTAVE", "2:1", 1200.0, 523.25
+500 PRINT "GOODBYE FROM BREGMAN STUDIO CAI."
+510 END
+"""
+
+MUSLIB_FMCHART_SRC = """100 'NAME: MUSLIB***:FMCHART
+110 'BY: Bregman Electronic Music Studio / DDS Timbre Lab
+120 'DESCRIPTION: FM sideband & Appleton microtonal cent frequency calculator
+125 'NOTE: Modern clean-room reconstruction (not a preserved historical artifact).
+130 PRINT "DARTMOUTH DIGITAL SYNTHESIZER -- FM & MICROTONAL CALCULATOR"
+140 PRINT "ENTER CARRIER HZ (OR 0 TO EXIT)";
+150 INPUT FC
+160 IF FC <= 0 THEN 400
+170 PRINT "ENTER MODULATOR RATIO (E.G. 2.0 OR 1.414) AND CENTS OFFSET";
+180 INPUT MR, CT
+190 LET F1 = FC * (2 ^ (CT / 1200))
+200 LET FM = F1 * MR
+210 PRINT
+220 PRINT "SHIFTED CARRIER: "; F1; " HZ   MODULATOR: "; FM; " HZ"
+230 PRINT "ORDER K"; TAB(14); "LOWER |FC-K*FM|"; TAB(36); "UPPER FC+K*FM"
+240 FOR K = 0 TO 4
+250 LET LO = ABS(F1 - K * FM)
+260 LET HI = F1 + K * FM
+270 PRINT K; TAB(14); INT(LO * 100 + 0.5) / 100; TAB(36); INT(HI * 100 + 0.5) / 100
+280 NEXT K
+290 PRINT
+300 GOTO 140
+400 END
+"""
+
+MUSLIB_KLANGSIM_SRC = """100 /* NAME: MUSLIB***:KLANGSIM  (SYSTEM DXPL) */
+110 /* BY: Bregman Studio / after Cameron Jones's KLANG & SING routines */
+120 /* DESCRIPTION: Generates 12-bit DDS additive/FM wavetable & ADSR envelope */
+125 /* NOTE: Modern clean-room reconstruction (not a preserved historical artifact). */
+130 DECLARE SAMPLES LITERALLY '16', TWO_PI LITERALLY '6.2831853';
+140 DECLARE TABLE(15) FIXED, I FIXED, ENV FIXED, K FIXED;
+150 DECLARE PHASE FLOATING, VAL FLOATING, LINE CHARACTER;
+160
+170 OUTPUT = 'KLANGSIM -- CAMERON JONES DDS 12-BIT WAVETABLE & ADSR (DXPL)';
+180 OUTPUT = 'PARTIALS: H1=1.00, H2=0.50, H3=0.25  (SING ADDITIVE MODE)';
+190 DO I = 0 TO 15;
+200    PHASE = FLOATING(I) / 16.0;
+210    VAL = SIN(TWO_PI * PHASE) + 0.5 * SIN(2.0 * TWO_PI * PHASE)
+220        + 0.25 * SIN(3.0 * TWO_PI * PHASE);
+230    TABLE(I) = INT((VAL / 1.75) * 2047.0);
+240    ENV = 2047;
+250    IF I < 3 THEN ENV = (I + 1) * 680;
+260    ELSE IF I > 11 THEN ENV = (16 - I) * 450;
+270    LINE = '';
+280    DO K = 1 TO INT(((VAL / 1.75) + 1.0) * 12.0 + 0.5);
+290       LINE = LINE || ' ';
+300    END;
+310    OUTPUT = 'IDX=' || SUBSTR('0' || I, LENGTH('0' || I) - 2, 2)
+320       || '  DAC12=' || TABLE(I) || '  ENV=' || ENV || '  ' || LINE || '*';
+330 END;
+340 EOF
+"""
+
+MUSLIB_SCRIPT_TEXT = """* NAME: MUSLIB***:SCRIPT
+* Cameron Jones SCRIPT alphanumeric notation (load with: SYNTH -> LOAD MUSLIB***:SCRIPT)
+* NOTE: Clean-room reconstruction (not a preserved historical artifact).
+TITLE HANOVER CHORALE STUDY
+COMPOSER BREGMAN ELECTRONIC MUSIC STUDIO
+TEMPO 112
+VOICE 1
+TIMBRE KLANG
+PITCH:  C4    E4    G4    A4    G4    F4    E4    D4    C4
+RHYTHM: 4     4     4     4     2     4     4     4     2
+VOICE 2
+TIMBRE SING
+PITCH:  C3    C3    E3    F3    E3    D3    C3    G2    C3
+RHYTHM: 4     4     4     4     2     4     4     4     2
+"""
+
+MUSLIB_SYDSING_TEXT = """* NAME: MUSLIB***:SYDSING
+* Bregman Studio / DDS Etude inspired by Jon Appleton's "The Sydsing Camklang" (1976)
+* NOTE: Clean-room reconstruction (not a preserved historical artifact).
+TITLE SYDSING STUDY (BREGMAN STUDIO 1976)
+COMPOSER BREGMAN STUDIO / AFTER JON APPLETON
+TEMPO 116
+VOICE 1
+TIMBRE KLANG
+PITCH:  C4    D4+20C E4-14C G4     A4+25C G4     E4-14C C4
+RHYTHM: 8     8      8      4      8      8      4      2
+VOICE 2
+TIMBRE SING
+PITCH:  C3    R      G3     C3     F3+12C R      G3     C3
+RHYTHM: 4     8      8      4      4      8      8      2
+"""

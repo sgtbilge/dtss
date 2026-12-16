@@ -44,6 +44,63 @@ from dtss.library_70s80s import (
     WUMPUS_SRC,
     XCALIBER_SRC,
 )
+from dtss.library_xpl_music import (
+    DXPL_ABLEIO_SRC,
+    DXPL_EXPRCALC_SRC,
+    DXPL_FMSPECT_SRC,
+    DXPL_HELLO_SRC,
+    DXPL_SIEVE_SRC,
+    MUSLIB_BREGMAN_TEXT,
+    MUSLIB_EARTRAIN_SRC,
+    MUSLIB_FMCHART_SRC,
+    MUSLIB_KLANGSIM_SRC,
+    MUSLIB_SCRIPT_TEXT,
+    MUSLIB_SYDSING_TEXT,
+)
+from dtss.library_sciences import (
+    CHEM_HUCKEL_SRC,
+    CHEM_KINETICS_SRC,
+    CHEM_MOLWT_SRC,
+    CHEM_TITRATE_SRC,
+    MATH_MARKOV_SRC,
+    MATH_MONTEPI_SRC,
+    MATH_RK4ODE_SRC,
+    PHYS_ORBIT_SRC,
+    PHYS_SCHROD_SRC,
+    PHYS_WAVES_SRC,
+    PHYS_WHDWARF_SRC,
+)
+from dtss.library_eng_bio_geo import (
+    BIO_ENZYME_SRC,
+    BIO_GENET_SRC,
+    BIO_LOTKA_SRC,
+    BIO_PHARM_SRC,
+    BIO_SIR_SRC,
+    ENG_BEAM_SRC,
+    ENG_FLUID_SRC,
+    ENG_HEAT_SRC,
+    ENG_RLC_SRC,
+    GEO_DIP_SRC,
+    GEO_RADDATE_SRC,
+    GEO_SEISM_SRC,
+)
+from dtss.library_soc_hum import (
+    ECON_COBWEB_SRC,
+    ECON_ISLM_SRC,
+    ECON_LEONTIEF_SRC,
+    ECON_NPV_SRC,
+    GEOG_GRAVITY_SRC,
+    GEOG_GRTCIRC_SRC,
+    LANG_FRENCH_SRC,
+    LANG_LATIN_SRC,
+    LANG_STYLOM_SRC,
+    LANG_TRUTH_SRC,
+    PSYCH_FECHNER_SRC,
+    PSYCH_RESWAG_SRC,
+    PSYCH_SDT_SRC,
+    SOC_CHI2_SRC,
+    SOC_IMPRESS_SRC,
+)
 
 # ----------------------------------------------------------------------
 # System News & Documentation (DATA files)
@@ -57,13 +114,17 @@ DTSS INCORPORATED -- SYSTEM NEWS BULLETIN (31 OCT 79)
    Simple Monitor (SIMON) now supports full CATALOG options,
    command sequences (/OLD PROG/RUN), PERFORM scripts (.SIGNON.),
    SBASIC structured statements (DO WHILE/LOOP, IF/THEN/ELSE/CONTINUE),
-   and Dartmouth ALGOL 60 (SYSTEM ALGOL).
+   Dartmouth ALGOL 60 (SYSTEM ALGOL), and Dartmouth DXPL / Scientific XPL
+   (SYSTEM DXPL).
 
 2. PUBLIC PROGRAM LIBRARY (***)
    Run LIBINDEX*** to search the public program library by keyword.
    Compiled library programs cannot be LISTed directly; their readable
    source code is available in sublibrary SCODELIB*** (for example:
-   OLD SCODELIB***:DATESUBS).
+   OLD SCODELIB***:DATESUBS). Departmental sublibraries include
+   MATHLIB***, PHYSLIB***, CHEMLIB***, ENGINLIB***, BIOLIB***, GEOLIB***,
+   SOCLIB***, ECONLIB***, PSYCHLIB***, LANGLIB***, GEOGLIB***, ALGOLIB***,
+   DXPLIB***, and MUSLIB***.
 
 3. DEMO USER ACCOUNTS ON THIS INSTALLATION
    431887 / KEM   (John G. Kemeny - Group 43188, Operator)
@@ -82,6 +143,8 @@ DTSS INCORPORATED -- SYSTEM NEWS BULLETIN (31 OCT 79)
    to enter Kiewit multi-user conferencing, Camelot, Fantasie, and Spectre.
    Type LIBRARY or BAKER (or BAKER LIVE) to search Dartmouth College's
    1979-1982 Baker Library Online Catalog (BRS Pilot & Live NhD SRU).
+   Type SYNTH (or SCRIPT, DDS, MUSIC) to launch the Bregman Electronic
+   Music Studio / Dartmouth Digital Synthesizer (KLANG, SING, SCRIPT).
 
 5. NEED HELP?
    Type EXPLAIN TOPICS, EXPLAIN COMMANDS, EXPLAIN XCALIBER, EXPLAIN BAKER,
@@ -98,6 +161,8 @@ TM041      The CATALOG Command and Options
 TM059      DTSS Executive Interface (MME Calls & Traps)
 BASIC      BASIC Sixth Edition & SBASIC Structured Extensions
 ALGOL      Dartmouth ALGOL Compiler Notes (S. J. Garland, 1964/65)
+DXPL       DTSS XPL / Scientific XPL Systems Language (System Code 14)
+DDS        Dartmouth Digital Synthesizer & SCRIPT (Bregman Studio)
 BOOK       G. M. Bull, "The Dartmouth Time-Sharing System" (1980)
 
 ONLINE HELP:
@@ -116,11 +181,23 @@ GAMES***     Classic games (STARTREK, WUMPUS, ADVENT, HAMURABI, OREGON,
              DIGITS, FOOTBALL, LIFE)
 SIMLIB***    Simulations (WORLD [Limits to Growth], LUNAR79, KING, QUEUE)
 TEXTLIB***   Text & printer tools (RUNOFF, BANNER, KWIC)
-MATHLIB***   Matrix algebra, FFT & finance (MATDEMO, SOLVE, CURVEFIT,
-             DFT, REGRESS, FINANCE)
+MATHLIB***   Matrix algebra, FFT, finance, Markov, RK4 ODE & Monte Carlo
+             (MATDEMO, SOLVE, CURVEFIT, DFT, REGRESS, FINANCE, MARKOV, RK4ODE, MONTEPI)
+PHYSLIB***   Physics & Astronomy (Project COEXIST: SCHROD, WAVES, ORBIT, WHDWARF)
+CHEMLIB***   Chemistry (TITRATE, KINETICS, HUCKEL, MOLWT)
+ENGINLIB***  Thayer School of Engineering (RLC, BEAM, HEAT1D, PIPEFLOW)
+BIOLIB***    Biology & Medical School (LOTKA, HARDYW, ENZYME, PHARMK, SIR)
+GEOLIB***    Earth Sciences / Geology (RADDATE, SEISMO, STRIKE)
+SOCLIB***    Sociology & Project IMPRESS (IMPRESS, CHISQ)
+ECONLIB***   Economics & Tuck School (LEONTIEF, ISLM, NPVIRR, COBWEB)
+PSYCHLIB***  Psychology (SIGDET, RESWAG, PSYCHOPH)
+LANGLIB***   Classics, Languages & Philosophy (LATIN, RASSIAS, TRUTHTBL, STYLOM)
+GEOGLIB***   Geography (GRTCIRC, GRAVITY)
 SBASIC***    Structured BASIC examples (QUICKSORT, MAZE)
 CONFLIB***   Multi-user conferences (XCALIBER / X$C, FANTASIE, SPECTRE)
 ALGOLIB***   Dartmouth ALGOL 60 programs (PRIMES, FACT, STATS, INTEGRAL)
+DXPLIB***    Dartmouth DXPL / Scientific XPL (HELLO, SIEVE, EXPRCALC, FMSPECT, ABLEIO)
+MUSLIB***    Bregman Electronic Music Studio & DDS (BREGMAN, EARTRAIN, FMCHART, KLANGSIM, SCRIPT, SYDSING)
 
 EXAMPLES:
   CATALOG OF GAMES***
@@ -138,6 +215,20 @@ NEWFILE_TEXT = """RECENT ADDITIONS TO THE DTSS PUBLIC PROGRAM LIBRARY (1979-1982
 ===============================================================
 
 15 JAN 81  BAKER / LIBRARY       Dartmouth Baker Library Online Catalog (BRS Pilot)
+15 JAN 81  SYNTH / SCRIPT / DDS  Bregman Studio Dartmouth Digital Synthesizer
+15 JAN 81  DXPLIB***             Dartmouth DXPL / Scientific XPL compiler & demos
+15 JAN 81  MUSLIB***             Bregman Electronic Music Studio & SCRIPT scores
+15 JAN 81  PHYSLIB***            Physics & Astronomy (SCHROD, WAVES, ORBIT, WHDWARF)
+15 JAN 81  CHEMLIB***            Dartmouth Chemistry (TITRATE, KINETICS, HUCKEL, MOLWT)
+15 JAN 81  MATHLIB***            Added MARKOV, RK4ODE, and MONTEPI
+15 JAN 81  ENGINLIB***           Thayer Engineering (RLC, BEAM, HEAT1D, PIPEFLOW)
+15 JAN 81  BIOLIB***             Biology & Medical School (LOTKA, HARDYW, ENZYME, PHARMK, SIR)
+15 JAN 81  GEOLIB***             Earth Sciences (RADDATE, SEISMO, STRIKE)
+15 JAN 81  SOCLIB***             Project IMPRESS & Sociology (IMPRESS, CHISQ)
+15 JAN 81  ECONLIB***            Economics & Tuck School (LEONTIEF, ISLM, NPVIRR, COBWEB)
+15 JAN 81  PSYCHLIB***           Psychology (SIGDET, RESWAG, PSYCHOPH)
+15 JAN 81  LANGLIB***            Classics, Languages & Philosophy (LATIN, RASSIAS, TRUTHTBL, STYLOM)
+15 JAN 81  GEOGLIB***            Geography (GRTCIRC, GRAVITY)
 15 JAN 81  CONFLIB***:XCALIBER   XCaliber (X$C) Conference XYZ & Camelot chat
 15 JAN 81  CONFLIB***:FANTASIE   Fantasie sister DTSS conference room
 15 JAN 81  CONFLIB***:SPECTRE    Spectre late-night dial-up conference
@@ -169,7 +260,7 @@ LIBINDEX_SRC = """100 'NAME: LIBINDEX***
 140 PRINT "ENTER KEYWORDS ";
 150 LINPUT K$
 160 LET K$ = UCASE$(K$)
-170 IF K$ = "" OR K$ = "STOP" THEN 500
+170 IF K$ = "" OR K$ = "STOP" THEN 600
 180 IF K$ <> "?" THEN 260
 190 PRINT "LIBINDEX*** TRIES TO FIND ALL FILES IN THE PUBLIC PROGRAM"
 200 PRINT "LIBRARY WHICH PERTAIN TO PARTICULAR TOPICS."
@@ -235,8 +326,58 @@ LIBINDEX_SRC = """100 'NAME: LIBINDEX***
 495 DATA "ALGOLIB***:FACT", "RECURSIVE FACTORIAL PROCEDURE IN DARTMOUTH ALGOL"
 496 DATA "ALGOLIB***:STATS", "MEAN AND STD DEV USING ALGOL DATA/READATA"
 497 DATA "ALGOLIB***:INTEGRAL", "SIMPSON'S RULE NUMERICAL INTEGRATION IN ALGOL"
-499 DATA "END", "END"
-500 END
+498 DATA "DXPLIB***:HELLO", "INTRO TO DARTMOUTH DXPL (XPL) SYSTEMS LANGUAGE"
+499 DATA "DXPLIB***:SIEVE", "SIEVE OF ERATOSTHENES USING XPL BIT(1) ARRAY"
+500 DATA "DXPLIB***:EXPRCALC", "RECURSIVE-DESCENT EXPRESSION PARSER IN DXPL"
+501 DATA "DXPLIB***:FMSPECT", "SCIENTIFIC XPL FM SYNTHESIS WAVEFORM GENERATOR"
+502 DATA "DXPLIB***:ABLEIO", "NED ABLE 16-BIT I/O PORT & DDS PHASE ACCUMULATOR"
+503 DATA "MUSLIB***:BREGMAN", "BREGMAN ELECTRONIC MUSIC STUDIO & DDS OVERVIEW"
+504 DATA "MUSLIB***:EARTRAIN", "SLOAN CAI MUSICAL INTERVAL & RATIO TRAINER"
+505 DATA "MUSLIB***:FMCHART", "DDS FM SIDEBAND & MICROTONAL TUNING CALCULATOR"
+506 DATA "MUSLIB***:KLANGSIM", "CAMERON JONES KLANG/SING WAVETABLE IN DXPL"
+507 DATA "MUSLIB***:SCRIPT", "CAMERON JONES ALPHANUMERIC SCRIPT TWO-VOICE SCORE"
+508 DATA "MUSLIB***:SYDSING", "BREGMAN STUDIO MICROTONAL STUDY (APPLETON 1976)"
+509 DATA "SYNTH / SCRIPT / DDS", "INTERACTIVE DARTMOUTH DIGITAL SYNTHESIZER STUDIO"
+510 DATA "PHYSLIB***:SCHROD", "1D QUANTUM PARTICLE-IN-A-BOX (PROJECT COEXIST)"
+511 DATA "PHYSLIB***:WAVES", "TWO-SLIT INTERFERENCE & DIFFRACTION (COEXIST)"
+512 DATA "PHYSLIB***:ORBIT", "SYMPLECTIC KEPLERIAN ORBIT INTEGRATOR"
+513 DATA "PHYSLIB***:WHDWARF", "WHITE DWARF GRAVITATIONAL REDSHIFT & LOG(G) (WEGNER)"
+514 DATA "CHEMLIB***:TITRATE", "WEAK ACID / STRONG BASE TITRATION CURVE & PH PLOT"
+515 DATA "CHEMLIB***:KINETICS", "FIRST-ORDER / AMINE-CATALYZED KINETICS (SPENCER)"
+516 DATA "CHEMLIB***:HUCKEL", "HUCKEL MOLECULAR ORBITAL PI-ENERGIES VIA MAT OPS"
+517 DATA "CHEMLIB***:MOLWT", "CHEMICAL FORMULA PARSER & MOLAR MASS CALCULATOR"
+518 DATA "MATHLIB***:MARKOV", "KEMENY & SNELL FINITE MARKOV CHAIN (LAND OF OZ)"
+519 DATA "MATHLIB***:RK4ODE", "4TH-ORDER RUNGE-KUTTA ODE SOLVER (KREIDER)"
+520 DATA "MATHLIB***:MONTEPI", "MONTE CARLO PI & GAMBLER'S RUIN PROBABILITY (SNELL)"
+521 DATA "ENGINLIB***:RLC", "THAYER SERIES RLC RESONANCE & AC BODE RESPONSE"
+522 DATA "ENGINLIB***:BEAM", "THAYER SIMPLY-SUPPORTED BEAM SHEAR & DEFLECTION"
+523 DATA "ENGINLIB***:HEAT1D", "THAYER 1D FINITE-DIFFERENCE HEAT CONDUCTION"
+524 DATA "ENGINLIB***:PIPEFLOW", "THAYER PIPE REYNOLDS NUMBER & DARCY DROP (WALLIS)"
+525 DATA "BIOLIB***:LOTKA", "LOTKA-VOLTERRA PREDATOR-PREY POPULATION DYNAMICS"
+526 DATA "BIOLIB***:HARDYW", "HARDY-WEINBERG EQUILIBRIUM & NATURAL SELECTION"
+527 DATA "BIOLIB***:ENZYME", "MICHAELIS-MENTEN ENZYME KINETICS & LINEWEAVER-BURK"
+528 DATA "BIOLIB***:PHARMK", "DARTMOUTH MEDICAL MULTI-DOSE PHARMACOKINETICS"
+529 DATA "BIOLIB***:SIR", "KERMACK-MCKENDRICK SIR EPIDEMIC MODEL"
+530 DATA "GEOLIB***:RADDATE", "RADIOMETRIC AGE DATING (C-14, K-AR, RB-SR)"
+531 DATA "GEOLIB***:SEISMO", "SEISMIC P/S TRAVEL-TIME EPICENTRAL DISTANCE"
+532 DATA "GEOLIB***:STRIKE", "STRUCTURAL GEOLOGY 3-POINT STRIKE & DIP"
+533 DATA "SOCLIB***:IMPRESS", "PROJECT IMPRESS SOCIAL SCIENCE SURVEY ANALYZER"
+534 DATA "SOCLIB***:CHISQ", "2X2 CONTINGENCY TABLE CHI-SQUARE & CRAMER'S V"
+535 DATA "ECONLIB***:LEONTIEF", "3-SECTOR LEONTIEF INPUT-OUTPUT VIA MAT INV"
+536 DATA "ECONLIB***:ISLM", "KEYNESIAN IS-LM MACROECONOMIC EQUILIBRIUM"
+537 DATA "ECONLIB***:NPVIRR", "TUCK SCHOOL CAPITAL BUDGETING NPV & IRR"
+538 DATA "ECONLIB***:COBWEB", "SUPPLY-AND-DEMAND COBWEB PRICE DYNAMICS"
+539 DATA "PSYCHLIB***:SIGDET", "SIGNAL DETECTION THEORY D-PRIME & BETA"
+540 DATA "PSYCHLIB***:RESWAG", "RESCORLA-WAGNER ASSOCIATIVE LEARNING CURVE"
+541 DATA "PSYCHLIB***:PSYCHOPH", "WEBER-FECHNER VS STEVENS POWER LAW (BAIRD)"
+542 DATA "LANGLIB***:LATIN", "DARTMOUTH CLASSICS LATIN MORPHOLOGY (CALCULI)"
+543 DATA "LANGLIB***:RASSIAS", "DARTMOUTH FRENCH RASSIAS VERB CONJUGATION DRILL"
+544 DATA "LANGLIB***:TRUTHTBL", "DARTMOUTH PHILOSOPHY PROPOSITIONAL TRUTH TABLE"
+545 DATA "LANGLIB***:STYLOM", "HUMANITIES COMPUTING TEXT STYLOMETRY (CALCULI)"
+546 DATA "GEOGLIB***:GRTCIRC", "GREAT-CIRCLE DISTANCE & BEARING FROM HANOVER (HUKE)"
+547 DATA "GEOGLIB***:GRAVITY", "SPATIAL GRAVITY TRADE INTERACTION MODEL"
+599 DATA "END", "END"
+600 END
 """
 
 SUGGEST_SRC = """100 'NAME: SUGGEST***
@@ -840,6 +981,18 @@ def populate_library(fs: DTSSFileSystem) -> None:
     sbasiclib = _ensure_sublib(fs, "SBASIC")
     conflib = _ensure_sublib(fs, "CONFLIB")
     algolib = _ensure_sublib(fs, "ALGOLIB")
+    dxplib = _ensure_sublib(fs, "DXPLIB")
+    muslib = _ensure_sublib(fs, "MUSLIB")
+    physlib = _ensure_sublib(fs, "PHYSLIB")
+    chemlib = _ensure_sublib(fs, "CHEMLIB")
+    enginlib = _ensure_sublib(fs, "ENGINLIB")
+    biolib = _ensure_sublib(fs, "BIOLIB")
+    geolib = _ensure_sublib(fs, "GEOLIB")
+    soclib = _ensure_sublib(fs, "SOCLIB")
+    econlib = _ensure_sublib(fs, "ECONLIB")
+    psychlib = _ensure_sublib(fs, "PSYCHLIB")
+    langlib = _ensure_sublib(fs, "LANGLIB")
+    geoglib = _ensure_sublib(fs, "GEOGLIB")
 
     # Information / News files (listable DATA files)
     info_files: List[Tuple[str, str, str]] = [
@@ -917,6 +1070,9 @@ def populate_library(fs: DTSSFileSystem) -> None:
         ("DFT", DFT_SRC),
         ("REGRESS", REGRESS_SRC),
         ("FINANCE", FINANCE_SRC),
+        ("MARKOV", MATH_MARKOV_SRC),
+        ("RK4ODE", MATH_RK4ODE_SRC),
+        ("MONTEPI", MATH_MONTEPI_SRC),
     ]:
         _add_lib_program(mathlib, scodelib, name, src, system="BASIC", compiled_in_main=False)
 
@@ -948,3 +1104,121 @@ def populate_library(fs: DTSSFileSystem) -> None:
         ("INTEGRAL", ALGOL_INTEGRAL_SRC),
     ]:
         _add_lib_program(algolib, scodelib, name, src, system="ALGOL", compiled_in_main=False)
+
+    # Dartmouth DXPL / Scientific XPL programs (DXPLIB***)
+    for name, src, desc in [
+        ("HELLO", DXPL_HELLO_SRC, "Introduction to Dartmouth DXPL (XPL)"),
+        ("SIEVE", DXPL_SIEVE_SRC, "Sieve of Eratosthenes using XPL BIT(1) array"),
+        ("EXPRCALC", DXPL_EXPRCALC_SRC, "Recursive-descent expression evaluator in DXPL"),
+        ("FMSPECT", DXPL_FMSPECT_SRC, "Scientific XPL FM waveform & timbre generator"),
+        ("ABLEIO", DXPL_ABLEIO_SRC, "NED ABLE virtual I/O port & DDS phase accumulator"),
+    ]:
+        _add_lib_program(dxplib, scodelib, name, src, system="DXPL", compiled_in_main=False, description=desc)
+
+    # Bregman Electronic Music Studio & Dartmouth Digital Synthesizer (MUSLIB***)
+    for name, src, sys_name, desc in [
+        ("BREGMAN", MUSLIB_BREGMAN_TEXT, "DATA", "Bregman Electronic Music Studio & DDS overview"),
+        ("EARTRAIN", MUSLIB_EARTRAIN_SRC, "BASIC", "Sloan CAI music ear-training & ratio tutor"),
+        ("FMCHART", MUSLIB_FMCHART_SRC, "BASIC", "DDS FM sideband & microtonal tuning calculator"),
+        ("KLANGSIM", MUSLIB_KLANGSIM_SRC, "DXPL", "Cameron Jones KLANG/SING 12-bit wavetable in DXPL"),
+        ("SCRIPT", MUSLIB_SCRIPT_TEXT, "DATA", "Two-voice Cameron Jones SCRIPT score"),
+        ("SYDSING", MUSLIB_SYDSING_TEXT, "DATA", "Microtonal DDS study inspired by The Sydsing Camklang"),
+    ]:
+        if sys_name == "DATA":
+            muslib.entries[name] = DTSSFile(
+                name=name,
+                content=src,
+                system="DATA",
+                unprotected="RL",
+                protected="RWAL",
+                is_library=True,
+                owner_user="DLIBRARY",
+                description=desc,
+            )
+        else:
+            _add_lib_program(muslib, scodelib, name, src, system=sys_name, compiled_in_main=False, description=desc)
+
+    # Dartmouth Physics & Astronomy (PHYSLIB***)
+    for name, src, desc in [
+        ("SCHROD", PHYS_SCHROD_SRC, "1D quantum particle-in-a-box (Project COEXIST)"),
+        ("WAVES", PHYS_WAVES_SRC, "Two-slit wave interference & diffraction (COEXIST)"),
+        ("ORBIT", PHYS_ORBIT_SRC, "Symplectic Keplerian orbit integrator"),
+        ("WHDWARF", PHYS_WHDWARF_SRC, "White dwarf gravitational redshift & log(g)"),
+    ]:
+        _add_lib_program(physlib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Dartmouth Chemistry (CHEMLIB***)
+    for name, src, desc in [
+        ("TITRATE", CHEM_TITRATE_SRC, "Weak acid / strong base titration curve & pH plot"),
+        ("KINETICS", CHEM_KINETICS_SRC, "First-order & amine-catalyzed reaction kinetics"),
+        ("HUCKEL", CHEM_HUCKEL_SRC, "Huckel MO pi-energies & resonance via MAT ops"),
+        ("MOLWT", CHEM_MOLWT_SRC, "Molecular formula parser & molar mass calculator"),
+    ]:
+        _add_lib_program(chemlib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Thayer School of Engineering (ENGINLIB***)
+    for name, src, desc in [
+        ("RLC", ENG_RLC_SRC, "Series RLC resonance & AC Bode response"),
+        ("BEAM", ENG_BEAM_SRC, "Simply-supported beam shear, moment & deflection"),
+        ("HEAT1D", ENG_HEAT_SRC, "1D explicit finite-difference heat conduction"),
+        ("PIPEFLOW", ENG_FLUID_SRC, "Pipe Reynolds number, Darcy f & pressure drop"),
+    ]:
+        _add_lib_program(enginlib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Biology & Dartmouth Medical School (BIOLIB***)
+    for name, src, desc in [
+        ("LOTKA", BIO_LOTKA_SRC, "Lotka-Volterra predator-prey dynamics"),
+        ("HARDYW", BIO_GENET_SRC, "Hardy-Weinberg equilibrium & natural selection"),
+        ("ENZYME", BIO_ENZYME_SRC, "Michaelis-Menten enzyme kinetics & Lineweaver-Burk"),
+        ("PHARMK", BIO_PHARM_SRC, "1-compartment multi-dose pharmacokinetics"),
+        ("SIR", BIO_SIR_SRC, "Kermack-McKendrick SIR epidemic model"),
+    ]:
+        _add_lib_program(biolib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Earth Sciences / Geology (GEOLIB***)
+    for name, src, desc in [
+        ("RADDATE", GEO_RADDATE_SRC, "Radiometric age dating (C-14, K-Ar, Rb-Sr)"),
+        ("SEISMO", GEO_SEISM_SRC, "Seismic P/S travel-time epicentral distance"),
+        ("STRIKE", GEO_DIP_SRC, "Three-point strike & dip structural geology"),
+    ]:
+        _add_lib_program(geolib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Sociology, Government & Project IMPRESS (SOCLIB***)
+    for name, src, desc in [
+        ("IMPRESS", SOC_IMPRESS_SRC, "Project IMPRESS social science survey analyzer"),
+        ("CHISQ", SOC_CHI2_SRC, "2x2 contingency chi-square & Cramer's V"),
+    ]:
+        _add_lib_program(soclib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Economics & Tuck School of Business (ECONLIB***)
+    for name, src, desc in [
+        ("LEONTIEF", ECON_LEONTIEF_SRC, "3-sector Leontief input-output model via MAT INV"),
+        ("ISLM", ECON_ISLM_SRC, "Keynesian IS-LM macroeconomic equilibrium"),
+        ("NPVIRR", ECON_NPV_SRC, "Tuck capital budgeting NPV & IRR calculator"),
+        ("COBWEB", ECON_COBWEB_SRC, "Supply-and-demand Cobweb price dynamics"),
+    ]:
+        _add_lib_program(econlib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Psychology (PSYCHLIB***)
+    for name, src, desc in [
+        ("SIGDET", PSYCH_SDT_SRC, "Signal Detection Theory d-prime & beta"),
+        ("RESWAG", PSYCH_RESWAG_SRC, "Rescorla-Wagner associative learning curve"),
+        ("PSYCHOPH", PSYCH_FECHNER_SRC, "Weber-Fechner vs. Stevens power law"),
+    ]:
+        _add_lib_program(psychlib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Classics, Foreign Languages & Philosophy (LANGLIB***)
+    for name, src, desc in [
+        ("LATIN", LANG_LATIN_SRC, "Dartmouth Classics Latin morphology (Calculi)"),
+        ("RASSIAS", LANG_FRENCH_SRC, "French -ER conjugation drill (Rassias method)"),
+        ("TRUTHTBL", LANG_TRUTH_SRC, "Propositional logic truth table & tautology check"),
+        ("STYLOM", LANG_STYLOM_SRC, "Humanities computing text stylometry analyzer"),
+    ]:
+        _add_lib_program(langlib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)
+
+    # Geography (GEOGLIB***)
+    for name, src, desc in [
+        ("GRTCIRC", GEOG_GRTCIRC_SRC, "Great-circle distance & bearing from Hanover, NH"),
+        ("GRAVITY", GEOG_GRAVITY_SRC, "Spatial gravity interaction model"),
+    ]:
+        _add_lib_program(geoglib, scodelib, name, src, system="BASIC", compiled_in_main=False, description=desc)

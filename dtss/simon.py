@@ -30,7 +30,7 @@ from dtss.fs import (
 from dtss.tty import DTSSDisconnect, DTSSInterrupt, Terminal
 
 LINE_NUM_RE = re.compile(r"^\s*(\d{1,5})(?:\s(.*)|)$")
-SUPPORTED_SYSTEMS = {"BASIC", "SBASIC", "ALGOL", "DATA"}
+SUPPORTED_SYSTEMS = {"BASIC", "SBASIC", "ALGOL", "DXPL", "DATA"}
 
 
 @dataclass
@@ -143,6 +143,7 @@ class SIMON:
         "COMPILE",
         "CREATE",
         "DCIS",
+        "DDS",
         "EDIT",
         "ENTER",
         "EXECUTE",
@@ -161,6 +162,7 @@ class SIMON:
         "LIST",
         "LISTNH",
         "MAIL",
+        "MUSIC",
         "NBRIEF",
         "NEW",
         "OLD",
@@ -174,8 +176,10 @@ class SIMON:
         "RUNNH",
         "SAVE",
         "SCRATCH",
+        "SCRIPT",
         "STATUS",
         "STOP",
+        "SYNTH",
         "SYSTEM",
         "TIME",
         "TTY",
@@ -616,6 +620,8 @@ class SIMON:
             return self._cmd_conference(cmd, rest), None
         if cmd in ("BAKER", "LIBRARY", "DCIS", "OPAC"):
             return self._cmd_baker_catalog(rest), None
+        if cmd in ("DDS", "MUSIC", "SCRIPT", "SYNTH"):
+            return self._cmd_synth(cmd, rest), None
         if cmd == "CATALOG":
             return self._cmd_catalog(rest), None
         if cmd == "ENTER":
@@ -1028,6 +1034,8 @@ class SIMON:
 
     def _cmd_system(self, rest: str) -> bool:
         sys_name = rest.strip().upper()
+        if sys_name == "XPL":
+            sys_name = "DXPL"
         if not sys_name:
             self.term.writeln(f"CURRENT SYSTEM IS {self.current_file.system}")
             return True
@@ -1069,7 +1077,7 @@ class SIMON:
         assert self.user is not None and self.current_catalog is not None
 
         if system == "DATA":
-            self._emit_error('CANNOT RUN A "DATA" FILE; USE \'SYSTEM BASIC\' OR \'SYSTEM ALGOL\'')
+            self._emit_error('CANNOT RUN A "DATA" FILE; USE \'SYSTEM BASIC\', \'SYSTEM ALGOL\', OR \'SYSTEM DXPL\'')
             return False
 
         if header:
@@ -1100,6 +1108,19 @@ class SIMON:
                     input_fn=self._program_input_reader(),
                 )
                 interp.run(source)
+            elif system == "DXPL":
+                from dtss.xpl import XplInterpreter
+
+                xpl_source = (
+                    compiled_data["source"]
+                    if (compiled and compiled_data and "source" in compiled_data)
+                    else source
+                )
+                interp = XplInterpreter(
+                    term=self.term,
+                    input_fn=self._program_input_reader(),
+                )
+                interp.run(xpl_source)
             else:
                 self._emit_error(f'SYSTEM "{system}" IS NOT EXECUTABLE')
                 return False
@@ -1124,6 +1145,8 @@ class SIMON:
             self._emit_error("INSUFFICIENT ACCESS TO RUN CURRENT FILE")
             return False
         sys_override = rest.strip().upper().split()[0] if rest.strip() else None
+        if sys_override == "XPL":
+            sys_override = "DXPL"
         system = self.current_file.system
         if sys_override and sys_override in SUPPORTED_SYSTEMS:
             system = sys_override
@@ -1157,6 +1180,10 @@ class SIMON:
                 from dtss.algol import compile_algol
 
                 compiled_obj = compile_algol(source)
+            elif system == "DXPL":
+                from dtss.xpl import compile_xpl
+
+                compiled_obj = compile_xpl(source)
             else:
                 self._emit_error(f'CANNOT COMPILE UNDER SYSTEM "{system}"')
                 return False
@@ -1262,6 +1289,24 @@ class SIMON:
         session = BakerCatalogSession(self.term, live_mode=live, era_cap=1982)
         session.run(initial_query=query)
         cru = max(0.012, (time.monotonic() - t0) * 0.05)
+        self.session_cru += cru
+        return True
+
+    def _cmd_synth(self, cmd: str, rest: str) -> bool:
+        """Launch the Bregman Electronic Music Studio / Dartmouth Digital Synthesizer."""
+        from dtss.music import DartmouthSynthSession
+
+        t0 = time.monotonic()
+        session = DartmouthSynthSession(
+            self.term,
+            fs=self.fs,
+            user=self.user,
+            current_catalog=self.current_catalog,
+            current_catalog_path=self.current_catalog_path,
+            initial_arg=rest,
+        )
+        session.run()
+        cru = max(0.010, (time.monotonic() - t0) * 0.05)
         self.session_cru += cru
         return True
 

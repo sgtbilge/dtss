@@ -770,5 +770,508 @@ class TestLate70sEarly80sSoftware(unittest.TestCase):
         self.assertIn("OFF AT", out2)
 
 
+class TestDartmouthXPL(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data_dir = self.tmp.name
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_system_dxpl_and_xpl_alias_compile_and_execute(self) -> None:
+        out = run_dtss_script(
+            [
+                "NEW MYXPL",
+                "SYSTEM XPL",
+                "SYSTEM",
+                "100 DECLARE N LITERALLY '5';",
+                "110 FACT: PROCEDURE(K) FIXED RECURSIVE;",
+                "120   DECLARE K FIXED;",
+                "130   IF K <= 1 THEN RETURN 1;",
+                "140   RETURN K * FACT(K - 1);",
+                "150 END FACT;",
+                "160 OUTPUT = 'FACT(' || N || ')=' || FACT(N);",
+                "170 EOF",
+                "SAVE",
+                "COMPILE",
+                "LIST",
+                "RUN",
+                "EXECUTE MYXPL",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        self.assertIn("CURRENT SYSTEM IS DXPL", out)
+        self.assertIn("COMPILATION SUCCESSFUL", out)
+        self.assertIn("MAY NOT BE LISTED", out)
+        self.assertIn("FACT(5)=120", out)
+        self.assertGreaterEqual(out.count("FACT(5)=120"), 2)
+
+    def test_dxpl_unnumbered_build_language_features_and_errors(self) -> None:
+        out = run_dtss_script(
+            [
+                "NEW RAWXPL",
+                "SYSTEM DXPL",
+                "BUILD",
+                "DECLARE MASK LITERALLY '\"(4)0F\"', MSG CHARACTER INITIAL('ABCD');",
+                "DECLARE ARR(3) FIXED DATA(10, 20, 30, 40);",
+                "DECLARE I FIXED, X FLOATING, V FIXED;",
+                "BYTE(MSG, 1) = 88;",
+                "OUTPUT = 'MSG=' || MSG || ' LEN=' || LENGTH(MSG) || ' SUB=' || SUBSTR(MSG, 1, 2);",
+                "OUTPUT = 'BITS=' || (\"1010\" | \"0101\") || ' OCT=' || \"(3)77\" || ' HEX=' || (\"(4)FF\" & MASK);",
+                "OUTPUT = 'SHL=' || SHL(3, 4) || ' SHR=' || SHR(32, 2);",
+                "DO CASE 2;",
+                "  OUTPUT = 'C0';",
+                "  OUTPUT = 'C1';",
+                "  OUTPUT = 'C2:' || ARR(2);",
+                "END;",
+                "I = 0;",
+                "DO WHILE I < 2;",
+                "  I = I + 1;",
+                "END;",
+                "IF I = 2 THEN GOTO SKIP_LBL; ELSE OUTPUT = 'BAD';",
+                "OUTPUT = 'SHOULD SKIP';",
+                "SKIP_LBL: X = SQRT(16.0) + SIN(0.0);",
+                "PRINT 'FLOAT:', X;",
+                "INPUT V;",
+                "WRITE(7) = V + 1;",
+                "OUTPUT = 'PORT7=' || READ(7);",
+                "EOF",
+                "",
+                "",
+                "RUN",
+                "41",
+                "NEW BADXPL",
+                "SYSTEM DXPL",
+                "100 OUTPUT = UNDECLARED_VAR;",
+                "RUN",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        self.assertIn("MSG=AXCD LEN=4 SUB=XC", out)
+        self.assertIn("BITS=15 OCT=63 HEX=15", out)
+        self.assertIn("SHL=48 SHR=8", out)
+        self.assertIn("C2:30", out)
+        self.assertNotIn("SHOULD SKIP", out)
+        self.assertIn("FLOAT: 4", out)
+        self.assertIn("PORT7=42", out)
+        self.assertIn("undeclared identifier 'UNDECLARED_VAR' at line no. 100", out)
+
+    def test_dxplib_all_programs_and_explain(self) -> None:
+        out = run_dtss_script(
+            [
+                "EXPLAIN DXPL",
+                "EXPLAIN XPL",
+                "CATALOG OF DXPLIB***",
+                "OLD DXPLIB***:HELLO",
+                "RUN",
+                "OLD DXPLIB***:SIEVE",
+                "RUN",
+                "OLD DXPLIB***:EXPRCALC",
+                "RUN",
+                "OLD DXPLIB***:FMSPECT",
+                "RUN",
+                "OLD DXPLIB***:ABLEIO",
+                "RUN",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        self.assertIn("DARTMOUTH DXPL / XPL / SCIENTIFIC XPL", out)
+        self.assertIn("Alias for DXPL", out)
+        self.assertIn("CHECK PASSED: SUM OF SQUARES(1..6) = 91", out)
+        self.assertIn("TOTAL PRIMES FOUND = 17", out)
+        self.assertIn("3 + 4 * (2 + 5)  =>  31", out)
+        self.assertIn("(100 - 25) / 3 + 7  =>  32", out)
+        self.assertIn("2 * (3 + 4 * (5 - 1))  =>  38", out)
+        self.assertIn("FM TIMBRE WAVEFORM", out)
+        self.assertIn("ABLE CONSOLE STATUS PORT(0) = 1", out)
+        self.assertIn("VOICE 4  FREQ=523 HZ  IDX=8", out)
+
+
+class TestBregmanElectronicMusicAndDDS(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data_dir = self.tmp.name
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_muslib_catalog_and_programs(self) -> None:
+        out = run_dtss_script(
+            [
+                "CATALOG OF MUSLIB***",
+                "OLD MUSLIB***:BREGMAN",
+                "LIST",
+                "OLD MUSLIB***:KLANGSIM",
+                "RUN",
+                "OLD MUSLIB***:EARTRAIN",
+                "RUN",
+                "1",
+                "2",
+                "UNISON",
+                "MAJOR THIRD",
+                "PERFECT FOURTH",
+                "0",
+                "OLD MUSLIB***:FMCHART",
+                "RUN",
+                "440",
+                "2.0, 0",
+                "0",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        self.assertIn("Jon Appleton", out)
+        self.assertIn("The Sydsing Camklang", out)
+        self.assertIn("KLANGSIM -- CAMERON JONES DDS 12-BIT WAVETABLE", out)
+        self.assertIn("DAC12=", out)
+        self.assertIn("5:4", out)
+        self.assertIn("SCORE:  3  OUT OF 3.", out)
+        self.assertIn("SHIFTED CARRIER:  440", out)
+        self.assertIn("1320", out)
+
+    def test_interactive_synth_script_wav_and_baker_music_records(self) -> None:
+        import wave
+        from pathlib import Path
+
+        out = run_dtss_script(
+            [
+                "EXPLAIN SYNTH",
+                "EXPLAIN BREGMAN",
+                "SYNTH",
+                "STUDIES",
+                "STUDY SYDSING",
+                "SCORE",
+                "TIMBRE BELL",
+                "SET FM_INDEX 3.5",
+                "WAVE",
+                "SPECTRUM",
+                "LOAD MUSLIB***:SCRIPT",
+                "SCORE",
+                "CLEAR",
+                "TIMBRE KLANG",
+                "SET TEMPO 120",
+                "PITCH C4 D4+25C E4 G4",
+                "RHYTHM 8 8 4 2",
+                "STORE MYSCORE",
+                "RENDER TEST_DDS",
+                "PLAY A4",
+                "BYE",
+                "OLD MYSCORE",
+                "LIST",
+                "BAKER",
+                "FIND AUTHOR APPLETON",
+                "FIND AUTHOR MCKEEMAN",
+                "FIND TITLE XPL",
+                "BYE",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        self.assertIn("BREGMAN ELECTRONIC MUSIC STUDIO -- DARTMOUTH DIGITAL SYNTHESIZER", out)
+        self.assertIn("SYDSING STUDY (BREGMAN STUDIO 1976)", out)
+        self.assertIn("TIMBRE SET TO BELL (KLANG).", out)
+        self.assertIn("DDS WAVEFORM: BELL", out)
+        self.assertIn("DDS SPECTRUM: BELL", out)
+        self.assertIn("HANOVER CHORALE STUDY", out)
+        self.assertIn("STORED SCRIPT SCORE AS MYSCORE.", out)
+        self.assertIn("RENDERED 4 EVENTS", out)
+        self.assertIn("SYNTHESIZED 1 EVENTS", out)
+        self.assertIn("C4 D4+25C E4 G4", out)
+        self.assertIn("RESULT SET S1: 4 DOCUMENT(S) FOUND.", out)
+        self.assertIn("RESULT SET S2: 1 DOCUMENT(S) FOUND.", out)
+        self.assertIn("RESULT SET S3: 1 DOCUMENT(S) FOUND.", out)
+
+        wav_path = Path(self.data_dir) / "audio" / "TEST_DDS.wav"
+        self.assertTrue(wav_path.exists())
+        with wave.open(str(wav_path), "rb") as wf:
+            self.assertEqual(wf.getnchannels(), 1)
+            self.assertEqual(wf.getsampwidth(), 2)
+            self.assertEqual(wf.getframerate(), 22050)
+            self.assertGreater(wf.getnframes(), 10000)
+
+
+class TestDartmouthSciencesAndKresgeCatalog(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data_dir = self.tmp.name
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_physlib_chemlib_and_expanded_mathlib(self) -> None:
+        out = run_dtss_script(
+            [
+                "CATALOG OF PHYSLIB***",
+                "CATALOG OF CHEMLIB***",
+                "CATALOG OF MATHLIB***",
+                "OLD PHYSLIB***:SCHROD",
+                "RUN",
+                "2",
+                "0",
+                "OLD PHYSLIB***:WAVES",
+                "RUN",
+                "OLD PHYSLIB***:ORBIT",
+                "RUN",
+                "OLD PHYSLIB***:WHDWARF",
+                "RUN",
+                "1",
+                "0",
+                "OLD CHEMLIB***:TITRATE",
+                "RUN",
+                "1",
+                "0",
+                "OLD CHEMLIB***:KINETICS",
+                "RUN",
+                "1",
+                "0",
+                "OLD CHEMLIB***:HUCKEL",
+                "RUN",
+                "OLD CHEMLIB***:MOLWT",
+                "RUN",
+                "H2O",
+                "C6H6",
+                "C27H46O",
+                "STOP",
+                "OLD MATHLIB***:MARKOV",
+                "RUN",
+                "OLD MATHLIB***:RK4ODE",
+                "RUN",
+                "OLD MATHLIB***:MONTEPI",
+                "RUN",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        # Physics & Astronomy
+        self.assertIn("STATE N = 2    ENERGY E_N = 1.504  EV", out)
+        self.assertIn("TWO-SLIT WAVE INTERFERENCE", out)
+        self.assertIn("KEPLERIAN ORBIT INTEGRATOR", out)
+        self.assertIn("-19.739", out)
+        self.assertIn("40 ERIDANI B (O2 ERI B)", out)
+        self.assertIn("23.45  KM/S", out)
+        # Chemistry
+        self.assertIn("EQUIVALENCE VOLUME =  25  ML", out)
+        self.assertIn("8.73", out)
+        self.assertIn("HALF-LIFE T1/2 =  8.15  MIN", out)
+        self.assertIn("BENZENE (C6H6)", out)
+        self.assertIn("2  BETA", out)
+        self.assertIn("MOLAR MASS OF H2O =  18.015  G/MOL", out)
+        self.assertIn("MOLAR MASS OF C6H6 =  78.114  G/MOL", out)
+        self.assertIn("MOLAR MASS OF C27H46O =  386.664  G/MOL", out)
+        # Math
+        self.assertIn("EXACT STATIONARY VECTOR: W = (0.400, 0.200, 0.400)", out)
+        self.assertIn("RK4 ODE SOLVER", out)
+        self.assertIn("GAMBLER'S RUIN", out)
+
+    def test_kresge_faculty_records_in_baker_catalog(self) -> None:
+        out = run_dtss_script(
+            [
+                "BAKER",
+                "FIND AUTHOR WEGNER",
+                "FIND AUTHOR SPENCER",
+                "FIND AUTHOR DITCHFIELD",
+                "FIND AUTHOR MERRILL",
+                "FIND AUTHOR HUGGINS",
+                "FIND AUTHOR KREIDER",
+                "FIND AUTHOR SNELL",
+                "BYE",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        self.assertIn("RESULT SET S1: 2 DOCUMENT(S) FOUND.", out)  # Wegner
+        self.assertIn("RESULT SET S2: 2 DOCUMENT(S) FOUND.", out)  # Spencer
+        self.assertIn("RESULT SET S3: 2 DOCUMENT(S) FOUND.", out)  # Ditchfield
+        self.assertIn("RESULT SET S4: 1 DOCUMENT(S) FOUND.", out)  # Merrill
+        self.assertIn("RESULT SET S5: 1 DOCUMENT(S) FOUND.", out)  # Huggins
+        self.assertIn("RESULT SET S6: 2 DOCUMENT(S) FOUND.", out)  # Kreider
+        self.assertIn("RESULT SET S7: 2 DOCUMENT(S) FOUND.", out)  # Snell
+        self.assertIn("white dwarf o2 Eri B", out)
+        self.assertIn("Amine catalysis", out)
+        self.assertIn("Using computers in physics", out)
+
+
+class TestAllDartmouthDepartments(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data_dir = self.tmp.name
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_enginlib_biolib_and_geolib(self) -> None:
+        out = run_dtss_script(
+            [
+                "CATALOG OF ENGINLIB***",
+                "CATALOG OF BIOLIB***",
+                "CATALOG OF GEOLIB***",
+                "OLD ENGINLIB***:RLC",
+                "RUN",
+                "OLD ENGINLIB***:BEAM",
+                "RUN",
+                "OLD ENGINLIB***:HEAT1D",
+                "RUN",
+                "OLD ENGINLIB***:PIPEFLOW",
+                "RUN",
+                "1",
+                "0",
+                "OLD BIOLIB***:LOTKA",
+                "RUN",
+                "OLD BIOLIB***:HARDYW",
+                "RUN",
+                "OLD BIOLIB***:ENZYME",
+                "RUN",
+                "OLD BIOLIB***:PHARMK",
+                "RUN",
+                "OLD BIOLIB***:SIR",
+                "RUN",
+                "OLD GEOLIB***:RADDATE",
+                "RUN",
+                "1",
+                "0.25",
+                "2",
+                "0.10",
+                "3",
+                "0.015",
+                "0",
+                "OLD GEOLIB***:SEISMO",
+                "RUN",
+                "OLD GEOLIB***:STRIKE",
+                "RUN",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        # ENGINLIB***
+        self.assertIn("RESONANT FREQ F0 = 318.31 HZ   Q = 5", out)
+        self.assertIn("SIMPLY-SUPPORTED BEAM", out)
+        self.assertIn("260.42", out)
+        self.assertIn("STEP 80 :", out)
+        self.assertIn("REYNOLDS NUMBER =  99800", out)
+        self.assertIn("TURBULENT (BLASIUS)", out)
+        # BIOLIB***
+        self.assertIn("LOTKA-VOLTERRA PREDATOR-PREY", out)
+        self.assertIn("0.36", out)
+        self.assertIn("0.48", out)
+        self.assertIn("MICHAELIS-MENTEN ENZYME KINETICS", out)
+        self.assertIn("STEADY-STATE CMAX_SS = 38.97 MG/L", out)
+        self.assertIn("SIR EPIDEMIC MODEL", out)
+        # GEOLIB***
+        self.assertIn("CARBON-14 AGE =  11460  YEARS BP", out)
+        self.assertIn("K-AR AGE =", out)
+        self.assertIn("RB-SR ISOCHRON AGE =", out)
+        self.assertIn("HANOVER-NH", out)
+        self.assertIn("STRIKE AZIMUTH =", out)
+
+    def test_soclib_econlib_psychlib_langlib_and_geoglib(self) -> None:
+        out = run_dtss_script(
+            [
+                "CATALOG OF SOCLIB***",
+                "CATALOG OF ECONLIB***",
+                "CATALOG OF PSYCHLIB***",
+                "CATALOG OF LANGLIB***",
+                "CATALOG OF GEOGLIB***",
+                "OLD SOCLIB***:IMPRESS",
+                "RUN",
+                "1",
+                "2",
+                "0",
+                "OLD SOCLIB***:CHISQ",
+                "RUN",
+                "OLD ECONLIB***:LEONTIEF",
+                "RUN",
+                "OLD ECONLIB***:ISLM",
+                "RUN",
+                "OLD ECONLIB***:NPVIRR",
+                "RUN",
+                "OLD ECONLIB***:COBWEB",
+                "RUN",
+                "OLD PSYCHLIB***:SIGDET",
+                "RUN",
+                "OLD PSYCHLIB***:RESWAG",
+                "RUN",
+                "OLD PSYCHLIB***:PSYCHOPH",
+                "RUN",
+                "OLD LANGLIB***:LATIN",
+                "RUN",
+                "1",
+                "2",
+                "PUELLA",
+                "PUELLAE",
+                "PUELLAE",
+                "0",
+                "OLD LANGLIB***:RASSIAS",
+                "RUN",
+                "1",
+                "2",
+                "PARLE",
+                "PARLES",
+                "PARLE",
+                "0",
+                "OLD LANGLIB***:TRUTHTBL",
+                "RUN",
+                "OLD LANGLIB***:STYLOM",
+                "RUN",
+                "OLD GEOGLIB***:GRTCIRC",
+                "RUN",
+                "OLD GEOGLIB***:GRAVITY",
+                "RUN",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        # SOCLIB***
+        self.assertIn("VARIABLE: PARTY   N = 20", out)
+        self.assertIn("PEARSON CHI-SQUARE =", out)
+        self.assertIn("CRAMER'S V =", out)
+        # ECONLIB***
+        self.assertIn("REQUIRED TOTAL OUTPUT X = INV(I - A) * D:", out)
+        self.assertIn("EQUILIBRIUM INCOME Y*        =  2090.91", out)
+        self.assertIn("INTERNAL RATE OF RETURN (IRR) =  18.64 %", out)
+        self.assertIn("COBWEB PRICE DYNAMICS", out)
+        # PSYCHLIB***
+        self.assertIn("SENSITIVITY D' = 1.989", out)
+        self.assertIn("RESCORLA-WAGNER LEARNING CURVE", out)
+        self.assertIn("WEBER-FECHNER VS. STEVENS POWER LAW", out)
+        # LANGLIB***
+        self.assertIn("PUELLARUM", out)
+        self.assertIn("PARLONS", out)
+        self.assertIn("MODUS PONENS VERIFIED AS TAUTOLOGY.", out)
+        self.assertIn("TOTAL WORDS = 16", out)
+        # GEOGLIB***
+        self.assertIn("BOSTON, MA", out)
+        self.assertIn("TOKYO, JP", out)
+        self.assertIn("SPATIAL GRAVITY MODEL", out)
+
+    def test_baker_catalog_all_departments(self) -> None:
+        out = run_dtss_script(
+            [
+                "BAKER",
+                "FIND AUTHOR TRIBUS",
+                "FIND AUTHOR WALLIS",
+                "FIND AUTHOR MEYERS",
+                "FIND AUTHOR LIKENS",
+                "FIND AUTHOR STOIBER",
+                "FIND AUTHOR BAIRD",
+                "FIND AUTHOR WAITE",
+                "FIND AUTHOR RASSIAS",
+                "FIND AUTHOR GERT",
+                "FIND AUTHOR HUKE",
+                "BYE",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        for idx in range(1, 11):
+            self.assertIn(f"RESULT SET S{idx}: 1 DOCUMENT(S) FOUND.", out)
+        self.assertIn("Rational descriptions, decisions and designs", out)
+        self.assertIn("Time-sharing computation in the social sciences", out)
+        self.assertIn("Calculi: newsletter of the Department of Classics", out)
+        self.assertIn("Shadows on the land", out)
+
+
 if __name__ == "__main__":
     unittest.main()

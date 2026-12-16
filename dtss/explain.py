@@ -32,12 +32,14 @@ THE FOLLOWING MAJOR TOPICS ARE AVAILABLE VIA 'EXPLAIN <TOPIC>':
   BACK        - BACKGROUND JOB PROCESSING (BAKMON)
   BAKER       - DARTMOUTH BAKER LIBRARY ONLINE CATALOG (BRS PILOT & LIVE SRU)
   BASIC       - DARTMOUTH BASIC / SBASIC LANGUAGE SUMMARY
+  BREGMAN     - BREGMAN ELECTRONIC MUSIC STUDIO & DARTMOUTH DIGITAL SYNTHESIZER
   BRIEF       - BRIEF AND NBRIEF TERMINAL MODES
   BUILD       - CREATING UNNUMBERED FILES
   CALCULATE   - ON-LINE DESK CALCULATOR
   CATALOG     - LISTING SAVED FILES AND OPTIONS (TRY 'EXPLAIN CATALOG COMMAND')
   COMMANDS    - OVERVIEW OF SIMON COMMANDS AND COMMAND SEQUENCES
   COMPILE     - COMPILING SOURCE PROGRAMS TO OBJECT FILES
+  DXPL        - DARTMOUTH DXPL / XPL / SCIENTIFIC XPL SYSTEMS LANGUAGE
   EDIT        - THE DARTMOUTH LINE EDITOR (TRY 'EXPLAIN EDIT <FUNC>')
   ENTER       - CHANGING YOUR CURRENT CATALOG
   EXECUTE     - RUNNING A SAVED PROGRAM WITHOUT CHANGING CURRENT FILE
@@ -52,8 +54,10 @@ THE FOLLOWING MAJOR TOPICS ARE AVAILABLE VIA 'EXPLAIN <TOPIC>':
   SAVE        - SAVING THE CURRENT FILE WITH OPTIONAL PASSWORD/ACCESSES
   SAVREP      - DUPLICATE FILENAME ON SAVE (SAVE VS REPLACE)
   SCRATCH     - ERASING THE CURRENT FILE OR A SAVED FILE
+  SCRIPT      - CAMERON JONES ALPHANUMERIC MUSIC SCORE NOTATION (SEE SYNTH)
   SUBLIBS     - PUBLIC PROGRAM LIBRARY AND SUBLIBRARIES (***)
-  SYSTEM      - SELECTING A COMPILER SYSTEM (BASIC, SBASIC, ALGOL, DATA)
+  SYNTH       - DARTMOUTH DIGITAL SYNTHESIZER (KLANG, SING, WIND, SCRIPT)
+  SYSTEM      - SELECTING A COMPILER SYSTEM (BASIC, SBASIC, ALGOL, DXPL, DATA)
   UNSAVE      - DELETING A SAVED FILE FROM YOUR CATALOG
   XCALIBER    - MULTI-USER CONFERENCING (X$C, CONFERENCE XYZ, CAMELOT)""",
 
@@ -69,7 +73,7 @@ ELEMENTARY COMMANDS:
   REPLACE [name]...     Replace an existing saved file with current file
   UNSAVE [name][,pw]    Delete a saved file from your catalog
   RUN [system]          Compile and run the current file (RUNNH omits header)
-  SYSTEM <name>         Switch language system (BASIC, SBASIC, ALGOL, DATA)
+  SYSTEM <name>         Switch language system (BASIC, SBASIC, ALGOL, DXPL, DATA)
   BYE / GOODBYE         Sign off and disconnect from DTSS
   HELLO                 Sign off and sign on as another user without hanging up
 
@@ -91,6 +95,7 @@ ADDITIONAL COMMANDS:
   MAIL [user]           Read or send inter-user mail
   XCALIBER / JOIN <rm>  Enter XCaliber (X$C) multi-user conferencing (or LIN XYZ * X$C)
   BAKER / LIBRARY       Search Baker Library Online Catalog (BRS Pilot & Live SRU)
+  SYNTH / SCRIPT / DDS  Launch Bregman Studio Dartmouth Digital Synthesizer
   BACK [file]           Submit a background job (STATUS checks queue)
   BRIEF / NBRIEF        Toggle terse output mode (* prompt)
   FULL / HALF           Toggle full/half duplex mode
@@ -247,6 +252,7 @@ Supported systems on this DTSS installation:
   BASIC   - Dartmouth BASIC (6th Edition + MAT operations + FILE I/O)
   SBASIC  - Structured BASIC (DO WHILE/LOOP, IF/THEN/ELSE/CONTINUE, DEFINE)
   ALGOL   - Dartmouth ALGOL 60 (Garland 1964/65 specification)
+  DXPL    - Dartmouth DXPL / XPL / Scientific XPL (System Code 14; alias XPL)
   DATA    - Data / text file (not executable)""",
 
     "BUILD": """"BUILD"
@@ -305,8 +311,20 @@ Available sublibraries on this DTSS system:
   SCODELIB***  - Listable source code for compiled library programs
   BASICLIB***  - Compiled BASIC subprogram libraries (e.g. DATESUBS)
   GAMES***     - Classic Dartmouth games (BATNUM, BANDIT, BLACK1, FOOTBALL, DIGITS, LIFE)
-  MATHLIB***   - Mathematical & matrix demonstrations
+  MATHLIB***   - Mathematical, matrix, Markov, RK4 ODE & Monte Carlo demos
+  PHYSLIB***   - Physics & Astronomy (Project COEXIST: SCHROD, WAVES, ORBIT, WHDWARF)
+  CHEMLIB***   - Chemistry (TITRATE, KINETICS, HUCKEL, MOLWT)
+  ENGINLIB***  - Thayer School of Engineering (RLC, BEAM, HEAT1D, PIPEFLOW)
+  BIOLIB***    - Biology & Medical School (LOTKA, HARDYW, ENZYME, PHARMK, SIR)
+  GEOLIB***    - Earth Sciences / Geology (RADDATE, SEISMO, STRIKE)
+  SOCLIB***    - Sociology & Project IMPRESS (IMPRESS, CHISQ)
+  ECONLIB***   - Economics & Tuck School (LEONTIEF, ISLM, NPVIRR, COBWEB)
+  PSYCHLIB***  - Psychology (SIGDET, RESWAG, PSYCHOPH)
+  LANGLIB***   - Classics, Languages & Philosophy (LATIN, RASSIAS, TRUTHTBL, STYLOM)
+  GEOGLIB***   - Geography (GRTCIRC, GRAVITY)
   ALGOLIB***   - Dartmouth ALGOL demonstration programs
+  DXPLIB***    - Dartmouth DXPL / Scientific XPL programs (HELLO, SIEVE, EXPRCALC, FMSPECT, ABLEIO)
+  MUSLIB***    - Bregman Studio & DDS programs/scores (BREGMAN, EARTRAIN, FMCHART, KLANGSIM, SCRIPT, SYDSING)
 Type 'CATALOG OF ***' or 'OLD LIBINDEX***' and 'RUN' to explore.""",
 
     "BASIC": """"BASIC"
@@ -500,7 +518,7 @@ branch libraries (Kresge, Feldberg, Dana, Sanborn, Sherman Art, Paddock Music,
 and Baker Special Collections).
 
 HOW TO ENTER:
-  BAKER                  Open offline 1981 Baker Library catalog (45 volumes)
+  BAKER                  Open offline 1981 Baker Library catalog (72 volumes)
   LIBRARY                Alias for BAKER (also DCIS / OPAC)
   BAKER LIVE             Connect live to Dartmouth College Library's public
                          Alma SRU server (01DCL_INST), filtered to <= 1982!
@@ -523,6 +541,71 @@ BRS / DARTMOUTH ONLINE CATALOG COMMANDS:
 Alias for BAKER -- opens the 1979-1982 Dartmouth College Library Online
 Catalog (BRS/DTSS Pilot & live pre-1983 Dartmouth Alma SRU bridge).
 Type 'EXPLAIN BAKER' for full command documentation.""",
+
+    "DXPL": """"DXPL"
+DARTMOUTH DXPL / XPL / SCIENTIFIC XPL (DTSS System Code 0o14; alias XPL):
+  Based on McKeeman, Horning & Wortman's XPL translator-writing language
+  (1970) and New England Digital's Scientific XPL for the ABLE computer.
+  Supports both DTSS line-numbered files and unnumbered BUILD source.
+
+  Declarations: DECLARE / DCL, LITERALLY 'macro', FIXED, BIT[(n)],
+                CHARACTER, FLOATING, LABEL, arrays A(N) (0..N inclusive),
+                INITIAL(...) / DATA(...), EOF terminator.
+  Procedures:   NAME: PROCEDURE[(p1, ...)] [type] [RECURSIVE]; ... END [NAME];
+  Control:      DO;..END, DO WHILE cond;..END, DO v=s TO e [BY k];..END,
+                DO CASE expr;..END, IF c THEN s [ELSE s], CALL, RETURN, GOTO.
+  Operators:    || (concat), = ~= ^= <> < <= > >=, & AND | OR XOR ~ NOT, MOD.
+  I/O & Built-ins:
+                OUTPUT[(ch)] = expr; PRINT expr...; INPUT var...;
+                WRITE(port) = expr; READ(port); SUBSTR, BYTE, LENGTH,
+                SHL, SHR, COREWORD, COREBYTE, DATE, TIME, CHR, OCTAL, HEX,
+                SIN, COS, TAN, ATN, EXP, LOG, SQRT, INT, RND.
+  Library:      Try CATALOG OF DXPLIB*** and OLD DXPLIB***:SIEVE / RUN.""",
+
+    "XPL": """"XPL"
+Alias for DXPL (Dartmouth XPL / Scientific XPL).
+Use 'SYSTEM DXPL' (or 'SYSTEM XPL') to write and run XPL programs.
+Type 'EXPLAIN DXPL' for full language documentation.""",
+
+    "SYNTH": """"SYNTH"
+BREGMAN ELECTRONIC MUSIC STUDIO -- DARTMOUTH DIGITAL SYNTHESIZER (DDS):
+  Emulates the 1973-1979 Dartmouth Digital Synthesizer created by Jon Appleton,
+  Sydney A. Alonso, and Cameron Jones (precursor to the NED Synclavier).
+  Launch from SIMON via SYNTH, SCRIPT, DDS, or MUSIC.
+
+  Synthesis Engines:
+    KLANG    2-operator Frequency Modulation (carrier/modulator ratios, FM index)
+    SING     16-partial additive harmonic synthesis
+    WIND     Soft-attack FM with breath modulation
+
+  DDS Interactive Commands:
+    STUDIES / PRESETS      List built-in Bregman studies and timbre presets
+    STUDY <name>           Load SYDSING, FANFARE, BELLS, MICRO, or HARMONIC
+    TIMBRE [<name>]        Select KLANG, SING, WIND, BELL, BRASS, ORGAN, CHIME, SYNCLAV
+    SET <param> <val>      Adjust TEMPO, FM_INDEX, CARRIER_RATIO, MOD_RATIO, ADSR
+    PITCH / RHYTHM         Enter Cameron Jones SCRIPT notation (e.g. C4+25C)
+    WAVE / SPECTRUM        Teletype ASCII oscilloscope & harmonic/Bessel spectrum
+    SCORE / LOAD / STORE   Inspect or load/save SCRIPT files in DTSS (MUSLIB***)
+    RENDER / PLAY          Synthesize 16-bit PCM WAV (plays on interactive TTY)
+    BYE                    Return to DTSS SIMON""",
+
+    "SCRIPT": """"SCRIPT"
+Cameron Jones's alphanumeric music score notation for the Dartmouth Digital
+Synthesizer (paired PITCH: and RHYTHM: lines, VOICE, TIMBRE, TEMPO, and
+Appleton microtonal cent offsets such as C4+25C or A4-33C).
+Type SCRIPT at READY to enter the interactive DDS studio, or inspect
+MUSLIB***:SCRIPT and MUSLIB***:SYDSING. See also: EXPLAIN SYNTH.""",
+
+    "MUSIC": """"MUSIC"
+Alias for SYNTH -- launches the Bregman Electronic Music Studio /
+Dartmouth Digital Synthesizer. See also: EXPLAIN SYNTH and EXPLAIN BREGMAN.""",
+
+    "BREGMAN": """"BREGMAN"
+The Bregman Electronic Music Studio at Dartmouth College was founded in 1967
+by composer Jon Appleton. Working with Sydney A. Alonso (Thayer School) and
+Cameron Jones, Appleton created the Dartmouth Digital Synthesizer (1973-1976)
+and New England Digital's Synclavier (1977), programmed in Scientific XPL.
+Explore MUSLIB*** (OLD MUSLIB***:BREGMAN / LIST) or type SYNTH at READY.""",
 }
 
 

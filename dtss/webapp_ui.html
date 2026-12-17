@@ -655,15 +655,21 @@
   if (!THEMES[state.theme]) state.theme = "vt100";
 
   // Terminal buffer
+  const MAX_SCROLLBACK = 25000;
   let lines = [""];
   let overprinted = new Set();
   let cursorRow = 0;
   let cursorCol = 0;
+  let prevCursorRow = 0;
   let escState = 0; // 0=none, 1=esc, 2=csi
   let cursorBlinkOn = true;
   let pendingQueue = [];
   let drainTimer = null;
   let renderPending = false;
+  let forceFullRender = true;
+  let snapToBottom = true;
+  let trimmedRows = 0;
+  let dirtyRows = new Set([0]);
 
   // LED pulse timers
   let txTimer = null, rxTimer = null, belTimer = null;
@@ -768,6 +774,7 @@
       body: JSON.stringify({ cols: t.cols, rows: 24 })
     }).catch(() => {});
 
+    forceFullRender = true;
     scheduleRender();
   }
 
@@ -795,22 +802,28 @@
       return;
     }
 
-    if (ch === "\r") { cursorCol = 0; return; }
+    if (ch === "\r") { cursorCol = 0; dirtyRows.add(cursorRow); return; }
     if (ch === "\n") {
+      dirtyRows.add(cursorRow);
       cursorRow++;
       cursorCol = 0;
       if (cursorRow >= lines.length) lines.push("");
-      if (lines.length > 3000) {
-        const drop = lines.length - 3000;
+      dirtyRows.add(cursorRow);
+      if (lines.length > MAX_SCROLLBACK) {
+        const drop = lines.length - MAX_SCROLLBACK;
         lines.splice(0, drop);
+        trimmedRows += drop;
         cursorRow = Math.max(0, cursorRow - drop);
+        prevCursorRow = Math.max(0, prevCursorRow - drop);
         overprinted = new Set([...overprinted].map(r => r - drop).filter(r => r >= 0));
+        dirtyRows = new Set([...dirtyRows].map(r => r - drop).filter(r => r >= 0));
       }
       if (playSound && state.crt.sound) playCR(t.paper);
       return;
     }
     if (ch === "\b" || ch === "\x7f") {
       if (cursorCol > 0) cursorCol--;
+      dirtyRows.add(cursorRow);
       return;
     }
     if (ch === "\x07") {
@@ -831,9 +844,19 @@
 
   function writePrintable(ch, cols, isTTY) {
     if (cursorCol >= cols) {
+      dirtyRows.add(cursorRow);
       cursorRow++;
       cursorCol = 0;
       if (cursorRow >= lines.length) lines.push("");
+      if (lines.length > MAX_SCROLLBACK) {
+        const drop = lines.length - MAX_SCROLLBACK;
+        lines.splice(0, drop);
+        trimmedRows += drop;
+        cursorRow = Math.max(0, cursorRow - drop);
+        prevCursorRow = Math.max(0, prevCursorRow - drop);
+        overprinted = new Set([...overprinted].map(r => r - drop).filter(r => r >= 0));
+        dirtyRows = new Set([...dirtyRows].map(r => r - drop).filter(r => r >= 0));
+      }
     }
     while (cursorRow >= lines.length) lines.push("");
     const arr = Array.from(lines[cursorRow]);
@@ -847,6 +870,7 @@
     }
     lines[cursorRow] = arr.join("");
     cursorCol++;
+    dirtyRows.add(cursorRow);
   }
 
   function scheduleRender() {
@@ -859,35 +883,82 @@
     return s.replace(/[&<>]/g, c => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"));
   }
 
+  function renderLineHTML(i, isPaper) {
+    let raw = lines[i];
+    if (isPaper) raw = raw.toUpperCase();
+    if (i !== cursorRow) {
+      return escapeHTML(raw) || " ";
+    }
+    const chars = Array.from(raw);
+    let pre = "", cur = "", suf = "";
+    if (cursorCol < chars.length) {
+      pre = chars.slice(0, cursorCol).join("");
+      cur = chars[cursorCol];
+      suf = chars.slice(cursorCol + 1).join("");
+    } else {
+      pre = raw + " ".repeat(cursorCol - chars.length);
+      cur = isPaper ? "_" : "█";
+    }
+    const curCls = "cursor-block" + (!isPaper && !cursorBlinkOn ? " blink-off" : "");
+    return `${escapeHTML(pre)}<span class="${curCls}">${escapeHTML(cur)}</span>${escapeHTML(suf)}`;
+  }
+
   function renderScreen() {
     renderPending = false;
     const container = document.getElementById("terminal-scroll");
     const isPaper = THEMES[state.theme].paper;
-    const atBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 32;
+    const atBottom = snapToBottom || (container.scrollHeight - container.scrollTop - container.clientHeight) < 32;
+    snapToBottom = false;
 
-    const parts = [];
-    for (let i = 0; i < lines.length; i++) {
-      let raw = lines[i];
-      if (isPaper) raw = raw.toUpperCase();
-      const cls = "term-line" + (isPaper && overprinted.has(i) ? " overprint" : "");
-      if (i !== cursorRow) {
-        parts.push(`<div class="${cls}">${escapeHTML(raw) || " "}</div>`);
-      } else {
-        const chars = Array.from(raw);
-        let pre = "", cur = "", suf = "";
-        if (cursorCol < chars.length) {
-          pre = chars.slice(0, cursorCol).join("");
-          cur = chars[cursorCol];
-          suf = chars.slice(cursorCol + 1).join("");
-        } else {
-          pre = raw + " ".repeat(cursorCol - chars.length);
-          cur = isPaper ? "_" : "█";
-        }
-        const curCls = "cursor-block" + (!isPaper && !cursorBlinkOn ? " blink-off" : "");
-        parts.push(`<div class="${cls}">${escapeHTML(pre)}<span class="${curCls}">${escapeHTML(cur)}</span>${escapeHTML(suf)}</div>`);
+    if (forceFullRender) {
+      forceFullRender = false;
+      trimmedRows = 0;
+      dirtyRows.clear();
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < lines.length; i++) {
+        const div = document.createElement("div");
+        div.className = "term-line" + (isPaper && overprinted.has(i) ? " overprint" : "");
+        div.innerHTML = renderLineHTML(i, isPaper);
+        frag.appendChild(div);
       }
+      container.replaceChildren(frag);
+    } else {
+      if (trimmedRows > 0) {
+        const removeCount = Math.min(trimmedRows, container.children.length);
+        let removedHeight = 0;
+        for (let k = 0; k < removeCount; k++) {
+          const first = container.firstElementChild;
+          if (!first) break;
+          if (!atBottom) removedHeight += first.getBoundingClientRect().height || 0;
+          first.remove();
+        }
+        if (!atBottom && removedHeight > 0) {
+          container.scrollTop = Math.max(0, container.scrollTop - removedHeight);
+        }
+        trimmedRows = 0;
+      }
+
+      while (container.children.length < lines.length) {
+        const idx = container.children.length;
+        const div = document.createElement("div");
+        div.className = "term-line" + (isPaper && overprinted.has(idx) ? " overprint" : "");
+        container.appendChild(div);
+        dirtyRows.add(idx);
+      }
+
+      dirtyRows.add(prevCursorRow);
+      dirtyRows.add(cursorRow);
+      for (const idx of dirtyRows) {
+        if (idx >= 0 && idx < lines.length && idx < container.children.length) {
+          const el = container.children[idx];
+          el.className = "term-line" + (isPaper && overprinted.has(idx) ? " overprint" : "");
+          el.innerHTML = renderLineHTML(idx, isPaper);
+        }
+      }
+      dirtyRows.clear();
     }
-    container.innerHTML = parts.join("");
+
+    prevCursorRow = cursorRow;
     if (atBottom) container.scrollTop = container.scrollHeight;
 
     // Update Model 33 platen carriage indicator
@@ -943,6 +1014,9 @@
   // Input & Tour delivery
   async function sendText(text, keyClick) {
     if (!text) return;
+    snapToBottom = true;
+    const container = document.getElementById("terminal-scroll");
+    if (container) container.scrollTop = container.scrollHeight;
     pulseLED("led-tx", "led-tx-wrap", "tx", 160);
     if (keyClick && state.crt.sound) playPrintClick(THEMES[state.theme].paper);
     await fetch("/api/input", {
@@ -970,7 +1044,10 @@
     overprinted.clear();
     cursorRow = 0;
     cursorCol = 0;
+    prevCursorRow = 0;
     pendingQueue = [];
+    forceFullRender = true;
+    snapToBottom = true;
     scheduleRender();
     await fetch("/api/start", {
       method: "POST",
@@ -1022,6 +1099,12 @@
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const scroller = document.getElementById("terminal-scroll");
+    if (e.key === "PageUp") { e.preventDefault(); scroller.scrollBy({ top: -scroller.clientHeight * 0.85, behavior: "auto" }); return; }
+    if (e.key === "PageDown") { e.preventDefault(); scroller.scrollBy({ top: scroller.clientHeight * 0.85, behavior: "auto" }); return; }
+    if (e.key === "Home") { e.preventDefault(); scroller.scrollTop = 0; return; }
+    if (e.key === "End") { e.preventDefault(); scroller.scrollTop = scroller.scrollHeight; return; }
 
     if (e.key === "Enter") { e.preventDefault(); sendText("\r", true); return; }
     if (e.key === "Backspace") { e.preventDefault(); sendText("\x7f", true); return; }
@@ -1144,7 +1227,7 @@
     navigator.clipboard.writeText(lines.join("\n")).catch(() => {});
   });
   document.getElementById("btn-clear").addEventListener("click", () => {
-    lines = [""]; overprinted.clear(); cursorRow = 0; cursorCol = 0; scheduleRender();
+    lines = [""]; overprinted.clear(); cursorRow = 0; cursorCol = 0; prevCursorRow = 0; forceFullRender = true; snapToBottom = true; scheduleRender();
   });
   document.getElementById("btn-defaults").addEventListener("click", () => {
     state.crt = Object.assign({}, DEFAULT_CRT);

@@ -1124,6 +1124,37 @@ class TestBregmanElectronicMusicAndDDS(unittest.TestCase):
             self.assertEqual(wf.getframerate(), 22050)
             self.assertGreater(wf.getnframes(), 10000)
 
+    def test_nocturne_one_minute_four_voice_piece_and_muslib(self) -> None:
+        from dtss.music import BUILTIN_STUDIES, parse_script_score, synthesize_score
+
+        score = parse_script_score(BUILTIN_STUDIES["NOCTURNE"])
+        voice_dur: dict[int, float] = {}
+        for ev in score.events:
+            voice_dur[ev.voice] = voice_dur.get(ev.voice, 0.0) + ev.duration_sec
+        self.assertEqual(sorted(voice_dur.keys()), [1, 2, 3, 4])
+        for v, dur in voice_dur.items():
+            self.assertAlmostEqual(dur, 62.222, places=2, msg=f"voice {v} duration")
+
+        samples, stats = synthesize_score(score, sample_rate=4000)
+        self.assertGreater(stats["duration_sec"], 60.0)
+        self.assertEqual(stats["voices"], 4)
+        self.assertGreater(len(samples), 240_000)
+
+        out = run_dtss_script(
+            [
+                "OLD MUSLIB***:NOCTURNE",
+                "LIST",
+                "SYNTH",
+                "STUDY NOCTURNE",
+                "SCORE",
+                "BYE",
+                "BYE",
+            ],
+            data_dir=self.data_dir,
+        )
+        self.assertIn("HANOVER NOCTURNE (4-VOICE DDS STUDY)", out)
+        self.assertIn("LOADED STUDY NOCTURNE", out)
+
 
 class TestDartmouthSciencesAndKresgeCatalog(unittest.TestCase):
     def setUp(self) -> None:

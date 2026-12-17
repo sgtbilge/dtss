@@ -36,7 +36,13 @@ final class PTYSession: ObservableObject {
     private var pendingChars: [Character] = []
     private var pendingIdx = 0
 
-    func start(system: EmulatorSystem, theme: TerminalTheme, baud: BaudRate, settings: CRTSettings) {
+    func start(
+        system: EmulatorSystem,
+        theme: TerminalTheme,
+        baud: BaudRate,
+        settings: CRTSettings,
+        tabAutocomplete: Bool = false
+    ) {
         stop()
 
         self.currentSystem = system
@@ -72,11 +78,17 @@ final class PTYSession: ObservableObject {
             if theme.isPaperMode {
                 args.append("--model33")
             }
+            if tabAutocomplete {
+                args.append("--autocomplete")
+            }
         case .ge265:
             let script = emulatorRoot.appendingPathComponent("ge265.py").path
             let diskPath = dtssDataDir.appendingPathComponent("ge265_dsu204.json").path
             args.append(script)
             args.append(contentsOf: ["--baud", "0", "--disk", diskPath])
+            if tabAutocomplete {
+                args.append("--autocomplete")
+            }
         }
 
         var env = ProcessInfo.processInfo.environment
@@ -208,6 +220,11 @@ final class PTYSession: ObservableObject {
         guard masterFD >= 0 else { return }
         var ws = winsize(ws_row: 24, ws_col: UInt16(max(40, columns)), ws_xpixel: 0, ws_ypixel: 0)
         _ = ioctl(masterFD, TIOCSWINSZ, &ws)
+    }
+
+    func setAutocompleteEnabled(_ enabled: Bool) {
+        guard childPID > 0 else { return }
+        kill(childPID, enabled ? SIGUSR1 : SIGUSR2)
     }
 
     func sendString(_ text: String, withKeyClick: Bool = false) {

@@ -54,6 +54,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Suppress emulator startup info banner.",
     )
+    p.add_argument(
+        "--autocomplete",
+        action="store_true",
+        help="Enable bash-style Tab autocomplete (off by default).",
+    )
     return p.parse_args(argv)
 
 
@@ -78,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
             flush=True,
         )
 
-    sys_em.run_interactive(auto_hello=not args.raw)
+    sys_em.run_interactive(auto_hello=not args.raw, autocomplete=args.autocomplete)
     return 0
 
 

@@ -18,6 +18,7 @@ forerunner of the New England Digital Synclavier), featuring:
 
 from __future__ import annotations
 
+import array
 import copy
 import math
 import os
@@ -25,6 +26,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import wave
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -471,6 +473,115 @@ TIMBRE ORGAN
 PITCH:  B4    G4    E4    C4
 RHYTHM: 4     4     4     2
 """,
+    "NOCTURNE": """* Hanover Nocturne — 1-minute, 4-voice DDS microtonal & timbre-morphing study
+* NOTE: Clean-room reconstruction (not a preserved historical artifact).
+TITLE HANOVER NOCTURNE (4-VOICE DDS STUDY)
+COMPOSER BREGMAN ELECTRONIC MUSIC STUDIO
+TEMPO 108
+
+VOICE 1
+TIMBRE WIND
+SET FM_INDEX 1.4
+* Section A: Twilight Mist (32 beats)
+PITCH:  R     G4+2C A4-16C B4-14C D5+2C
+RHYTHM: 2     2     4      4      2
+PITCH:  F#5-14C E5  D5+2C B4-14C A4-16C
+RHYTHM: 2.      4   4.    8      2
+PITCH:  E4-14C G4+2C B4-14C D5+2C C#5+10C
+RHYTHM: 2      2     4.     8     2
+PITCH:  B4-14C A4-16C G4+2C E4-14C R
+RHYTHM: 4      4      2     2      2
+* Section B: Clockwork Canon (32 beats)
+TIMBRE KLANG
+SET FM_INDEX 3.1
+SET MOD_RATIO 2.0
+PITCH:  G4    B4-14C D5    G5    F#5-14C D5    B4-14C G4    B4-14C D5
+RHYTHM: 8     8      8     8     8       8     4      4     4      2
+PITCH:  E4-14C G4    B4-14C E5   D5+2C   B4-14C A4-16C G4   F#4-14C D4
+RHYTHM: 8      8     8      8    8       8      4      4    4       2
+PITCH:  C4    E4-14C G4    C5    B4-14C  G4    A4+25C E4    G4     B4-14C
+RHYTHM: 8     8      8     8     8       8     4      4     4      2
+PITCH:  D5    C#5+20C D5   E5    F#5-14C D5    A4-16C R
+RHYTHM: 8     8       8    8     4       4     2      2
+* Section C: Microtonal Bell Prism (24 beats)
+TIMBRE BELL
+SET FM_INDEX 4.6
+SET MOD_RATIO 1.414
+PITCH:  E5    E5+25C F#5   G5+2C G5+50C  A5-14C B5+2C
+RHYTHM: 4     4      4     4     4       4      2
+PITCH:  C6    B5+2C  A5+25C G5+2C F#5-14C E5+31C D5+2C
+RHYTHM: 4     4      4      4     4       4      2
+PITCH:  E5    D5+2C  C5    B4+25C A4-16C G4+2C
+RHYTHM: 4     4      4     4      2      2
+* Section D: Radiant Chorale & Coda (24 beats)
+TIMBRE SYNCLAV
+SET FM_INDEX 2.5
+PITCH:  G4+2C B4-14C D5+2C F#5-14C E5    D5+2C B4-14C A4-16C G4+2C
+RHYTHM: 2     2      2     2       2     4     4      2      2
+TIMBRE WIND
+SET FM_INDEX 1.1
+PITCH:  D5+2C B4-14C G4+2C
+RHYTHM: 2     2      1
+
+VOICE 2
+TIMBRE SING
+PITCH:  R     G3    D4+2C B3-14C G3    E3    B3-14C G3    D3+2C A3-16C F#3-14C
+RHYTHM: 1     1     2     2      1     2     2      1     2     2      1
+TIMBRE SYNCLAV
+SET FM_INDEX 2.6
+PITCH:  R     G4    B4-14C D5+2C A4-16C F#4-14C D4+2C R
+RHYTHM: 1     2     4      4     2      4       4     1
+PITCH:  E4-14C G4   B4-14C C4    E4-14C G4     F#4-14C D4+2C
+RHYTHM: 2      4    4      2     4      4      1       1
+TIMBRE WIND
+PITCH:  G4+2C B4-14C G4+25C F#4-14C E4-14C D4+31C C4   B3-14C
+RHYTHM: 2     2      2      2       1      1      1    1
+TIMBRE SING
+PITCH:  B3-14C D4+2C G4+2C C4    B3-14C D4+2C B3-14C
+RHYTHM: 2      2     1     2     2      1     1
+PITCH:  D4+2C B3-14C
+RHYTHM: 2     2
+
+VOICE 3
+TIMBRE BELL
+PITCH:  R     D6+2C R     B5-14C R     F#5-14C R     E5-14C R     A5-16C
+RHYTHM: 1     2     2     1      1     2       2     1      1     1
+TIMBRE CHIME
+PITCH:  G5    D5+2C B4-14C E5    B4-14C G4   C5    G4    E4    A4-16C F#4-14C D4
+RHYTHM: 4.    4.    4      4.    4.     4    4.    4.    4     4.     4.      4
+PITCH:  B5-14C G5   D5+2C  E5    B4-14C G4   A5-16C E5   C5    D5     F#5-14C A5
+RHYTHM: 4.     4.   4      4.    4.     4    4.     4.   4     4.     4.      4
+TIMBRE KLANG
+SET MOD_RATIO 3.0
+SET FM_INDEX 3.6
+PITCH:  E5    B4-14C G4    G5+25C D5   B4-14C A5-16C E5  C5
+RHYTHM: 4.    4.     4     4.     4.   4      4.     4.  4
+PITCH:  B5+2C F#5-14C D5   G5+50C D5   B4    F#5   A5+25C D5
+RHYTHM: 4.    4.      4    4.     4.   4     4.    4.     4
+TIMBRE BELL
+PITCH:  R     G5+2C D5+2C B4-14C E5    R     D5+2C G4+2C
+RHYTHM: 1     2     2     1      2     2     1     1
+
+VOICE 4
+TIMBRE ORGAN
+PITCH:  G2    G2    E2-14C C2    D2    D2    G2    D2+2C
+RHYTHM: 1     1     1      1     1     1     1     1
+TIMBRE BRASS
+SET FM_INDEX 2.2
+PITCH:  G2    D3+2C G2    B2-14C E2-14C B2-14C E2-14C G2
+RHYTHM: 2     2     2     2      2      2      2      2
+PITCH:  C2    G2    C2    E2-14C D2     A2-16C D2     D2
+RHYTHM: 2     2     2     2      2      2      2      2
+TIMBRE SING
+PITCH:  E2-14C G2+2C A2-16C B2-14C C3  D3+2C
+RHYTHM: 1      1     1      1      1   1
+TIMBRE ORGAN
+PITCH:  G2    E2-14C C2    D2
+RHYTHM: 1     1      1     1
+TIMBRE SING
+PITCH:  G2    G2
+RHYTHM: 1     1
+""",
 }
 
 
@@ -552,19 +663,94 @@ def synthesize_score(
         if end > max_end:
             max_end = end
 
-    # Cap total render duration at 30 seconds for safety
-    max_end = min(30.0, max_end)
+    # Cap total render duration at 180 seconds for safety
+    max_end = min(180.0, max_end)
     num_samples = max(1, int(math.ceil(max_end * sample_rate)))
     buf = [0.0] * num_samples
+    two_pi = 2.0 * math.pi
+    inv_sr = 1.0 / sample_rate
+    sin = math.sin
 
     for start_sec, ev in scheduled:
-        if ev.freq_hz <= 0.0 or start_sec >= max_end:
+        freq_hz = ev.freq_hz
+        if freq_hz <= 0.0 or start_sec >= max_end:
             continue
         i0 = max(0, int(start_sec * sample_rate))
         i1 = min(num_samples, int((start_sec + ev.duration_sec) * sample_rate))
-        for idx in range(i0, i1):
-            t_local = (idx - i0) / sample_rate
-            buf[idx] += _sample_patch(ev.timbre, ev.freq_hz, t_local, ev.duration_sec)
+        if i1 <= i0:
+            continue
+
+        patch = ev.timbre
+        total_dur = ev.duration_sec
+        a = max(0.001, patch.attack)
+        d = max(0.001, patch.decay)
+        r = max(0.001, patch.release)
+        sustain = patch.sustain
+        sustain_end = max(a + d, total_dur - r)
+        inv_a = 1.0 / a
+        inv_d = 1.0 / d
+        inv_r = 1.0 / max(0.001, total_dur - sustain_end)
+        vib_depth = patch.vib_depth
+        vib_omega = two_pi * patch.vib_rate
+
+        if patch.algorithm == "SING":
+            active_partials = [
+                (k, amp) for k, amp in enumerate(patch.partials, 1) if amp > 0.0
+            ]
+            norm = sum(amp for _, amp in active_partials)
+            inv_norm = (1.0 / norm) if norm > 0.0 else 0.0
+            base_omega = two_pi * freq_hz
+            for idx in range(i0, i1):
+                t = (idx - i0) * inv_sr
+                if t < a:
+                    env = t * inv_a
+                elif t < a + d:
+                    env = 1.0 - (1.0 - sustain) * ((t - a) * inv_d)
+                elif t < sustain_end:
+                    env = sustain
+                else:
+                    rem = total_dur - t
+                    env = sustain * (rem * inv_r) if rem > 0.0 else 0.0
+                if env > 1.0:
+                    env = 1.0
+                elif env < 0.0:
+                    env = 0.0
+
+                vib = 1.0 + vib_depth * sin(vib_omega * t)
+                wt = base_omega * vib * t
+                val = 0.0
+                for k, amp in active_partials:
+                    val += amp * sin(wt * k)
+                buf[idx] += val * inv_norm * env
+        else:
+            is_wind = patch.algorithm == "WIND"
+            fc_omega = two_pi * freq_hz * patch.carrier_ratio
+            fm_omega = two_pi * freq_hz * patch.mod_ratio
+            fm_index = patch.fm_index
+            wind_w1 = two_pi * 173.0
+            wind_w2 = two_pi * 311.0
+            for idx in range(i0, i1):
+                t = (idx - i0) * inv_sr
+                if t < a:
+                    env = t * inv_a
+                elif t < a + d:
+                    env = 1.0 - (1.0 - sustain) * ((t - a) * inv_d)
+                elif t < sustain_end:
+                    env = sustain
+                else:
+                    rem = total_dur - t
+                    env = sustain * (rem * inv_r) if rem > 0.0 else 0.0
+                if env > 1.0:
+                    env = 1.0
+                elif env < 0.0:
+                    env = 0.0
+
+                vib = 1.0 + vib_depth * sin(vib_omega * t)
+                dyn_index = fm_index * (0.4 + 0.6 * env)
+                mod = dyn_index * sin(fm_omega * vib * t)
+                if is_wind:
+                    mod += 0.06 * sin(wind_w1 * t) * sin(wind_w2 * t)
+                buf[idx] += sin(fc_omega * vib * t + mod) * env
 
     peak = max((abs(x) for x in buf), default=0.0)
     if peak > 1e-9:
@@ -584,15 +770,20 @@ def synthesize_score(
 def write_wav(samples: List[float], path: Path, sample_rate: int = 22050) -> Path:
     """Write mono 16-bit PCM WAV file using Python standard library."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    pcm = bytearray()
-    for s in samples:
-        clamped = max(-1.0, min(1.0, s))
-        pcm.extend(struct.pack("<h", int(round(clamped * 32767.0))))
+    pcm = array.array(
+        "h",
+        (
+            32767 if s >= 1.0 else (-32767 if s <= -1.0 else int(round(s * 32767.0)))
+            for s in samples
+        ),
+    )
+    if sys.byteorder != "little":
+        pcm.byteswap()
     with wave.open(str(path), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(sample_rate)
-        wf.writeframes(bytes(pcm))
+        wf.writeframes(pcm.tobytes())
     return path
 
 
@@ -1025,9 +1216,12 @@ class DartmouthSynthSession:
             else:
                 self._handle_command(self.initial_arg)
 
+        from dtss.complete import make_dds_completer
+
+        dds_completer = make_dds_completer(self)
         while True:
             try:
-                line = self.term.readline("DDS> ", force_tty=True)
+                line = self.term.readline("DDS> ", force_tty=True, completer=dds_completer)
             except EOFError:
                 break
             except DTSSInterrupt:

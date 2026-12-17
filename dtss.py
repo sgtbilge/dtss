@@ -74,6 +74,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Allow lowercase keyboard input (by default all keyboard input is forced to UPPERCASE)",
     )
+    p.add_argument(
+        "--autocomplete",
+        action="store_true",
+        help="Enable bash-style Tab autocomplete (off by default)",
+    )
     return p
 
 
@@ -85,6 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         baud=args.baud,
         line_number=args.line,
         uppercase_input=not args.mixed_case,
+        autocomplete=args.autocomplete,
     )
     simon = SIMON(fs=fs, term=term, live_catalog=args.live_catalog)
     auto_user = "123456" if args.demo and not args.user else args.user

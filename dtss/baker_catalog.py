@@ -1407,11 +1407,14 @@ class BakerCatalogSession:
         if initial_query.strip():
             self._handle_command(initial_query.strip())
 
+        from dtss.complete import make_baker_completer
+
+        baker_completer = make_baker_completer()
         while True:
             mode_tag = "LIVE" if self.live_mode else "LOCAL"
             prompt = f"BRS/{mode_tag} ({self.next_set})-- "
             try:
-                line = self.term.readline(prompt)
+                line = self.term.readline(prompt, completer=baker_completer)
             except DTSSInterrupt:
                 self.term.writeln("STOP")
                 break

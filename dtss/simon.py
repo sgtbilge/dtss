@@ -13,6 +13,13 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
+from dtss.complete import (
+    make_calculate_completer,
+    make_login_user_completer,
+    make_new_or_old_completer,
+    make_old_file_completer,
+    make_simon_completer,
+)
 from dtss.explain import lookup_explain
 from dtss.fs import (
     DEFAULT_PASSWORD,
@@ -248,7 +255,11 @@ class SIMON:
         while attempts < 5:
             attempts += 1
             try:
-                raw_user = self.term.readline("USER NUMBER--", force_tty=True).strip()
+                raw_user = self.term.readline(
+                    "USER NUMBER--",
+                    force_tty=True,
+                    completer=make_login_user_completer(self.fs),
+                ).strip()
             except DTSSInterrupt:
                 self.term.writeln("STOP", force_tty=True)
                 continue
@@ -306,7 +317,11 @@ class SIMON:
         # Authentic NEW OR OLD-- prompt
         while True:
             try:
-                resp = self.term.readline("NEW OR OLD--", force_tty=True).strip()
+                resp = self.term.readline(
+                    "NEW OR OLD--",
+                    force_tty=True,
+                    completer=make_new_or_old_completer(),
+                ).strip()
             except DTSSInterrupt:
                 self.term.writeln("STOP")
                 self.term.ready()
@@ -325,7 +340,11 @@ class SIMON:
                     return
             elif head == "OLD":
                 if not rest:
-                    rest = self.term.readline("OLD FILE NAME--", force_tty=True).strip()
+                    rest = self.term.readline(
+                        "OLD FILE NAME--",
+                        force_tty=True,
+                        completer=make_old_file_completer(self),
+                    ).strip()
                 if self._cmd_old(rest):
                     self.term.ready()
                     return
@@ -355,9 +374,10 @@ class SIMON:
 
     def _command_loop(self) -> bool:
         """Read and dispatch lines until HELLO (returns True) or BYE/EOF (returns False)."""
+        simon_completer = make_simon_completer(self)
         while True:
             try:
-                line = self.term.readline()
+                line = self.term.readline(completer=simon_completer)
             except DTSSInterrupt:
                 self.term.writeln("STOP")
                 self.term.ready()
@@ -710,7 +730,11 @@ class SIMON:
         assert self.user is not None and self.current_catalog is not None
         spec = rest.strip()
         if not spec:
-            spec = self.term.readline("OLD FILE NAME--", force_tty=True).strip()
+            spec = self.term.readline(
+                "OLD FILE NAME--",
+                force_tty=True,
+                completer=make_old_file_completer(self),
+            ).strip()
         res = self.fs.resolve_treename(self.user, self.current_catalog, self.current_catalog_path, spec)
         if res is None:
             self._emit_error(f'"{spec.upper()}" IS NOT AVAILABLE; TYPE \'EXPLAIN NOTAVAIL\'')
@@ -2029,9 +2053,10 @@ class SIMON:
                 return False
 
         self.term.writeln("CALCULATE (ENTER EXPRESSIONS; BLANK LINE OR STOP TO EXIT)")
+        calc_completer = make_calculate_completer()
         while True:
             try:
-                line = self.term.readline("? ").strip()
+                line = self.term.readline("? ", completer=calc_completer).strip()
             except DTSSInterrupt:
                 self.term.writeln("STOP")
                 return True

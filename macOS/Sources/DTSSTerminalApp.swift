@@ -8,6 +8,7 @@ struct DTSSTerminalApp: App {
     @AppStorage("selectedTheme") private var selectedTheme: TerminalTheme = .vt100Green
     @State private var selectedBaud: BaudRate = .instant
     @State private var settings = CRTSettings()
+    @AppStorage("tabAutocompleteEnabled") private var tabAutocompleteEnabled = false
 
     var body: some Scene {
         WindowGroup("DTSS Terminal — Kiewit Computation Center") {
@@ -16,7 +17,8 @@ struct DTSSTerminalApp: App {
                 selectedSystem: $selectedSystem,
                 selectedTheme: $selectedTheme,
                 selectedBaud: $selectedBaud,
-                settings: $settings
+                settings: $settings,
+                tabAutocomplete: $tabAutocompleteEnabled
             )
             .frame(minWidth: 880, minHeight: 560)
             .preferredColorScheme(.dark)
@@ -37,10 +39,13 @@ struct DTSSTerminalApp: App {
                         system: selectedSystem,
                         theme: selectedTheme,
                         baud: selectedBaud,
-                        settings: settings
+                        settings: settings,
+                        tabAutocomplete: tabAutocompleteEnabled
                     )
                 }
                 .keyboardShortcut("r", modifiers: .command)
+
+                Toggle("Tab Autocomplete", isOn: $tabAutocompleteEnabled)
 
                 Button("Clear Screen") {
                     session.buffer.clear()

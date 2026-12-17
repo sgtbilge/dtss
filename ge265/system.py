@@ -10,9 +10,11 @@ and Stephen Garland's 1965 Dartmouth ALGOL Compiler + Runtime.
 from __future__ import annotations
 
 import os
+import signal
 import sys
+import threading
 import time
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Set
 
 from .asm_d30 import Datanet30Assembler, D30AsmResult
 from .cpu235 import GE235CPU
@@ -78,11 +80,24 @@ class GE265System:
         self.d30.on_tty_output = self._handle_tty_char
 
         self.booted: bool = False
+        self.autocomplete: bool = False
+        self._current_line_out: str = ""
+        self.last_prompt_text: str = ""
+        self._saved_names: Set[str] = set()
+        self._active_prog_name: str = ""
 
     def _handle_tty_char(self, ch: int, char: str) -> None:
         if ch != self.tty_channel:
             return
         self._out_buf.append(char)
+        if char == "\n":
+            if self._current_line_out.strip():
+                self.last_prompt_text = self._current_line_out
+            self._current_line_out = ""
+        elif char != "\r":
+            self._current_line_out += char
+            if self._current_line_out.strip():
+                self.last_prompt_text = self._current_line_out
         if self.on_output is not None:
             if char == "\r":
                 return  # D30Exec sends CR+LF; omit raw CR for clean Unix terminals
@@ -191,11 +206,59 @@ class GE265System:
     # Interactive Terminal REPL
     # ------------------------------------------------------------------
 
-    def run_interactive(self, *, auto_hello: bool = True, uppercase_input: bool = True) -> None:
+    def _track_submitted_line(self, line: str) -> None:
+        """Track user-created/saved program names for GE-265 Tab completion."""
+        up = line.strip().upper()
+        if not up:
+            return
+        prompt = self.last_prompt_text.upper()
+        if "NEW PROBLEM NAME" in prompt or "OLD PROBLEM NAME" in prompt:
+            self._active_prog_name = up
+            return
+        parts = up.split(None, 1)
+        cmd = parts[0]
+        arg = parts[1].strip() if len(parts) > 1 else ""
+        if cmd in ("NEW", "OLD", "RENAME") and arg:
+            self._active_prog_name = arg
+        elif cmd == "SAVE" and self._active_prog_name:
+            self._saved_names.add(self._active_prog_name)
+        elif cmd == "UNSAVE":
+            target = arg or self._active_prog_name
+            if target:
+                self._saved_names.discard(target)
+
+    def run_interactive(
+        self,
+        *,
+        auto_hello: bool = True,
+        uppercase_input: bool = True,
+        autocomplete: bool = False,
+    ) -> None:
         """Run an interactive Model 33/35 Teletype session in the terminal."""
+        from dtss.complete import make_ge265_completer
         from dtss.tty import read_interactive_line
 
+        self.autocomplete = autocomplete
         is_tty = bool(sys.stdin.isatty() and sys.stdout.isatty())
+        ge_completer = make_ge265_completer(self)
+
+        prev_usr1 = None
+        prev_usr2 = None
+        installed_signals = False
+        if (
+            hasattr(signal, "SIGUSR1")
+            and hasattr(signal, "SIGUSR2")
+            and threading.current_thread() is threading.main_thread()
+        ):
+            def _enable(_signum: int, _frame: object) -> None:
+                self.autocomplete = True
+
+            def _disable(_signum: int, _frame: object) -> None:
+                self.autocomplete = False
+
+            prev_usr1 = signal.signal(signal.SIGUSR1, _enable)
+            prev_usr2 = signal.signal(signal.SIGUSR2, _disable)
+            installed_signals = True
 
         def _write(ch: str) -> None:
             sys.stdout.write(ch)
@@ -218,7 +281,14 @@ class GE265System:
 
                 try:
                     if is_tty and uppercase_input:
-                        line = read_interactive_line(sys.stdin, sys.stdout, uppercase=True)
+                        line = read_interactive_line(
+                            sys.stdin,
+                            sys.stdout,
+                            uppercase=True,
+                            redraw_prompt=self._current_line_out,
+                            completer=ge_completer,
+                            autocomplete_enabled=lambda: self.autocomplete,
+                        )
                     else:
                         line = input()
                 except EOFError:
@@ -230,6 +300,8 @@ class GE265System:
                     self.send_stop()
                     continue
 
+                self._track_submitted_line(line)
+                self._current_line_out = ""
                 self.d30.bbu[self.tty_channel].send_ascii(line.upper() + "\r")
                 try:
                     self.wait_until_idle(max_steps=None)
@@ -242,4 +314,7 @@ class GE265System:
                     self.wait_until_idle(min_idle_inters=10, max_steps=500_000)
                     break
         finally:
+            if installed_signals:
+                signal.signal(signal.SIGUSR1, prev_usr1)
+                signal.signal(signal.SIGUSR2, prev_usr2)
             self.save_disk()

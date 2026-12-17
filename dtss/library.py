@@ -58,6 +58,7 @@ from dtss.library_xpl_music import (
     MUSLIB_EARTRAIN_SRC,
     MUSLIB_FMCHART_SRC,
     MUSLIB_KLANGSIM_SRC,
+    MUSLIB_NOCTURNE_TEXT,
     MUSLIB_SCRIPT_TEXT,
     MUSLIB_SYDSING_TEXT,
 )
@@ -201,7 +202,7 @@ SBASIC***    Structured BASIC examples (QUICKSORT, MAZE)
 CONFLIB***   Multi-user conferences (XCALIBER / X$C, FANTASIE, SPECTRE)
 ALGOLIB***   Dartmouth ALGOL 60 programs (PRIMES, FACT, STATS, INTEGRAL)
 DXPLIB***    Dartmouth DXPL / Scientific XPL (HELLO, SIEVE, EXPRCALC, FMSPECT, ABLEIO, FFT, COMPILR, DDSPLAY, SCRGEN)
-MUSLIB***    Bregman Electronic Music Studio & DDS (BREGMAN, EARTRAIN, FMCHART, KLANGSIM, SCRIPT, SYDSING)
+MUSLIB***    Bregman Electronic Music Studio & DDS (BREGMAN, EARTRAIN, FMCHART, KLANGSIM, SCRIPT, SYDSING, NOCTURNE)
 
 EXAMPLES:
   CATALOG OF GAMES***
@@ -384,6 +385,7 @@ LIBINDEX_SRC = """100 'NAME: LIBINDEX***
 549 DATA "DXPLIB***:COMPILR", "DXPL INFIX-TO-BYTECODE COMPILER & STACK VM"
 550 DATA "DXPLIB***:DDSPLAY", "DIRECT ABLE/DDS AUDIO PORT SYNTHESIZER IN DXPL"
 551 DATA "DXPLIB***:SCRGEN", "DXPL FILE I/O GENERATOR FOR CAMERON JONES SCRIPT SCORES"
+552 DATA "MUSLIB***:NOCTURNE", "1-MINUTE 4-VOICE DDS MICROTONAL NOCTURNE (SYNTH)"
 599 DATA "END", "END"
 600 END
 """
@@ -1135,6 +1137,7 @@ def populate_library(fs: DTSSFileSystem) -> None:
         ("KLANGSIM", MUSLIB_KLANGSIM_SRC, "DXPL", "Cameron Jones KLANG/SING 12-bit wavetable in DXPL"),
         ("SCRIPT", MUSLIB_SCRIPT_TEXT, "DATA", "Two-voice Cameron Jones SCRIPT score"),
         ("SYDSING", MUSLIB_SYDSING_TEXT, "DATA", "Microtonal DDS study inspired by The Sydsing Camklang"),
+        ("NOCTURNE", MUSLIB_NOCTURNE_TEXT, "DATA", "1-minute 4-voice DDS microtonal & timbre-morphing nocturne"),
     ]:
         if sys_name == "DATA":
             muslib.entries[name] = DTSSFile(

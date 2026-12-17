@@ -680,3 +680,10 @@ TIMBRE SING
 PITCH:  C3    R      G3     C3     F3+12C R      G3     C3
 RHYTHM: 4     8      8      4      4      8      8      2
 """
+
+from dtss.music import BUILTIN_STUDIES as _DDS_BUILTIN_STUDIES
+
+MUSLIB_NOCTURNE_TEXT = (
+    "* NAME: MUSLIB***:NOCTURNE\n"
+    + _DDS_BUILTIN_STUDIES["NOCTURNE"]
+)

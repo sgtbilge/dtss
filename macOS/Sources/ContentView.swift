@@ -201,18 +201,28 @@ struct ContentView: View {
 
             deckGroup(title: "CONTROLS") {
                 HStack(spacing: 8) {
-                    // Guided Tours
+                    // Showcase Scripts
                     Menu {
-                        ForEach(selectedSystem.tourActions) { tour in
-                            Button {
-                                session.runTour(tour)
-                                focusToken += 1
+                        ForEach(selectedSystem.scriptCategories) { category in
+                            Menu {
+                                ForEach(category.scripts) { script in
+                                    Button {
+                                        session.runScript(script)
+                                        focusToken += 1
+                                    } label: {
+                                        Text(
+                                            script.isInteractive
+                                                ? "\(script.title) [Interactive] — \(script.subtitle)"
+                                                : "\(script.title) — \(script.subtitle)"
+                                        )
+                                    }
+                                }
                             } label: {
-                                Text("\(tour.title) — \(tour.subtitle)")
+                                Label(category.title, systemImage: category.systemImage)
                             }
                         }
                     } label: {
-                        Label("Tour", systemImage: "sparkles")
+                        Label("Scripts", systemImage: "scroll")
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
@@ -221,6 +231,7 @@ struct ContentView: View {
                     .background(Color.black.opacity(0.32))
                     .foregroundStyle(Color.white.opacity(0.92))
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .help("Run curated showcase scripts & interactive demos")
 
                     // Sound Toggle
                     Button {

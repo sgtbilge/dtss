@@ -428,7 +428,9 @@
     position: fixed;
     bottom: 76px;
     right: 20px;
-    width: 320px;
+    width: 345px;
+    max-height: 72vh;
+    overflow-y: auto;
     background: #232523;
     border: 1px solid rgba(255,255,255,0.16);
     border-radius: 10px;
@@ -444,6 +446,17 @@
     letter-spacing: 1px;
     color: rgba(255,255,255,0.85);
   }
+  .tour-cat-hdr {
+    margin: 10px 0 6px 0;
+    padding-bottom: 3px;
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .tour-cat-hdr:first-child { margin-top: 2px; }
   .tour-item {
     display: block;
     width: 100%;
@@ -558,7 +571,7 @@
     <div class="deck-group">
       <span class="deck-legend">CONTROLS</span>
       <div class="controls-row">
-        <button class="hw-btn" id="btn-tour">✦ Tour</button>
+        <button class="hw-btn" id="btn-tour">✦ Scripts</button>
         <button class="hw-btn sound-on" id="btn-sound" title="Toggle Teletype & Terminal Sound">🔊</button>
         <button class="hw-btn" id="btn-crt">⚙ CRT</button>
         <button class="hw-btn break-btn" id="btn-break" title="Send BREAK / STOP (Ctrl-C)">BREAK</button>
@@ -569,7 +582,7 @@
 </div>
 
 <div class="popover" id="tour-popover">
-  <h4>GUIDED TOURS</h4>
+  <h4>SHOWCASE SCRIPTS</h4>
   <div id="tour-list"></div>
 </div>
 
@@ -624,19 +637,170 @@
 
   const TOURS = {
     dtss: [
-      { title: "Bregman DDS Synth Study (SYDSING)", sub: "FM/additive microtonal synthesis & WAV playback", lines: ["SYNTH SYDSING", "WAVE", "SPECTRUM", "PLAY", "BYE"] },
-      { title: "DXPL 16-Point Radix-2 FFT", sub: "Scientific XPL FFT spectrum plot", lines: ["/OLD DXPLIB***:FFT/RUN"] },
-      { title: "DXPL Hardware Port Synthesizer (DDSPLAY)", sub: "Streams 2-voice FM via ABLE/DDS ports 50..58", lines: ["/OLD DXPLIB***:DDSPLAY/RUN"] },
-      { title: "DXPL Infix Compiler & Stack VM", sub: "Compiles infix expressions into COREWORD bytecode", lines: ["/OLD DXPLIB***:COMPILR/RUN"] },
-      { title: "1981 Baker Library Catalog (BAKER)", sub: "Search 1981 subject & title holdings", lines: ["BAKER", "FIND SUBJECT TIME-SHARING", "FIND TITLE SYNTHESIZER", "DISPLAY LONG 1", "BYE"] },
-      { title: "XCaliber Conference (JOIN CAMELOT)", sub: "1980 Kiewit multi-user conference & Arthurian room", lines: ["JOIN CAMELOT", "/WHO", "/SWORD", "/EXIT"] },
-      { title: "EXPLAIN CAT Easter Egg", sub: "1980 DTSS manual p. 58 ASCII cat", lines: ["EXPLAIN CAT"] }
+      {
+        cat: "Music & DDS Synthesis",
+        items: [
+          { title: "4-Voice Microtonal Nocturne (NOCTURNE)", sub: "1-minute Bregman DDS piece + waveform & FM spectrum", lines: ["SYNTH NOCTURNE", "SPECTRUM", "WAVE", "PLAY", "BYE"] },
+          { title: "Bregman DDS Study (SYDSING)", sub: "FM/additive microtonal synthesis & WAV playback", lines: ["SYNTH SYDSING", "WAVE", "SPECTRUM", "PLAY", "BYE"] },
+          { title: "DDS Brass Fanfare (FANFARE)", sub: "Multi-voice KLANG brass synthesis & spectrum", lines: ["SYNTH FANFARE", "SPECTRUM", "PLAY", "BYE"] },
+          { title: "Inharmonic FM Bells (BELLS)", sub: "Chowning-style bell sidebands on Dartmouth DDS", lines: ["SYNTH BELLS", "SPECTRUM", "WAVE", "PLAY", "BYE"] },
+          { title: "Microtonal Scale Study (MICRO)", sub: "Sub-semitone cents tuning in SCRIPT notation", lines: ["SYNTH MICRO", "WAVE", "PLAY", "BYE"] },
+          { title: "Additive Harmonic Study (HARMONIC)", sub: "16-partial additive timbre & waveform plot", lines: ["SYNTH HARMONIC", "WAVE", "PLAY", "BYE"] },
+          { title: "Live DDS Patch Sculpting (SYNCLAV)", sub: "Select timbre, tempo, pitch/rhythm & audition", lines: ["SYNTH", "TIMBRE SYNCLAV", "SET TEMPO 136", "PITCH C4 E4 G4 B4 C5", "RHYTHM 8 8 8 8 2", "WAVE", "SPECTRUM", "PLAY", "BYE"] },
+          { title: "DXPL Hardware Port Synth (DDSPLAY)", sub: "Streams 2-voice FM straight via ABLE/DDS ports 50..58", lines: ["/OLD DXPLIB***:DDSPLAY/RUN"] },
+          { title: "Bregman Studio Demo (MUSLIB:BREGMAN)", sub: "Auditory streaming & perceptual synthesis demo", lines: ["/OLD MUSLIB***:BREGMAN/RUN"] },
+          { title: "KLANG/SING 12-Bit Wavetable (KLANGSIM)", sub: "Cameron Jones wavetable simulation in DXPL", lines: ["/OLD MUSLIB***:KLANGSIM/RUN"] }
+        ]
+      },
+      {
+        cat: "Compilers & Languages",
+        items: [
+          { title: "DXPL Infix Compiler & Stack VM", sub: "Compiles infix expressions into COREWORD bytecode", lines: ["/OLD DXPLIB***:COMPILR/RUN"] },
+          { title: "DXPL 16-Point Radix-2 FFT", sub: "Scientific XPL FFT spectrum plot", lines: ["/OLD DXPLIB***:FFT/RUN"] },
+          { title: "DXPL Bessel FM Spectrum (FMSPECT)", sub: "Computes and plots FM sideband amplitudes", lines: ["/OLD DXPLIB***:FMSPECT/RUN"] },
+          { title: "DXPL Sieve of Eratosthenes", sub: "Prime generation in Dartmouth Scientific XPL", lines: ["/OLD DXPLIB***:SIEVE/RUN"] },
+          { title: "DXPL Recursive-Descent Parser", sub: "Expression evaluator in DXPL", lines: ["/OLD DXPLIB***:EXPRCALC/RUN"] },
+          { title: "DXPL ABLE Hardware I/O (ABLEIO)", sub: "Low-level hardware port & register demonstration", lines: ["/OLD DXPLIB***:ABLEIO/RUN"] },
+          { title: "ALGOL 60 Prime Sieve (ALGOLIB:PRIMES)", sub: "Dartmouth ALGOL 60 array & loop benchmark", lines: ["/OLD ALGOLIB***:PRIMES/RUN"] },
+          { title: "ALGOL 60 Adaptive Simpson (INTEGRAL)", sub: "Call-by-name Jensen's Device integration", lines: ["/OLD ALGOLIB***:INTEGRAL/RUN"] },
+          { title: "ALGOL 60 Recursion (ALGOLIB:FACT)", sub: "Recursive factorial & combinations in ALGOL 60", lines: ["/OLD ALGOLIB***:FACT/RUN"] },
+          { title: "ALGOL 60 Statistics (ALGOLIB:STATS)", sub: "Mean, variance & histogram in ALGOL 60", lines: ["/OLD ALGOLIB***:STATS/RUN"] },
+          { title: "SBASIC Quicksort (SBASIC:QUICKSORT)", sub: "Structured Dartmouth BASIC without GOTO", lines: ["/OLD SBASIC***:QUICKSORT/RUN"] },
+          { title: "SBASIC Maze Generator (SBASIC:MAZE)", sub: "Structured BASIC procedural ASCII maze", lines: ["/OLD SBASIC***:MAZE/RUN"] }
+        ]
+      },
+      {
+        cat: "Physics, Math & Chemistry",
+        items: [
+          { title: "Keplerian Two-Body Orbit (ORBIT)", sub: "Numerical orbital mechanics & ASCII trajectory", lines: ["/OLD PHYSLIB***:ORBIT/RUN"] },
+          { title: "Wave Interference Plot (WAVES)", sub: "Standing & beating wave superposition", lines: ["/OLD PHYSLIB***:WAVES/RUN"] },
+          { title: "4th-Order Runge-Kutta ODE (RK4ODE)", sub: "Numerical ODE solver vs exact solution", lines: ["/OLD MATHLIB***:RK4ODE/RUN"] },
+          { title: "Discrete Fourier Transform (DFT)", sub: "Spectral decomposition in Dartmouth BASIC", lines: ["/OLD MATHLIB***:DFT/RUN"] },
+          { title: "MAT Matrix Inversion & Solve", sub: "Dartmouth BASIC native MAT linear algebra", lines: ["/OLD MATHLIB***:MATDEMO/RUN"] },
+          { title: "Monte Carlo Pi Estimation (MONTEPI)", sub: "Stochastic dartboard simulation", lines: ["/OLD MATHLIB***:MONTEPI/RUN"] },
+          { title: "Markov Chain Matrix Powers (MARKOV)", sub: "Steady-state transition probabilities via MAT", lines: ["/OLD MATHLIB***:MARKOV/RUN"] },
+          { title: "Least-Squares Regression (REGRESS)", sub: "Linear & polynomial curve fitting", lines: ["/OLD MATHLIB***:REGRESS/RUN"] },
+          { title: "Huckel Molecular Orbitals (HUCKEL)", sub: "Pi-electron energy levels for conjugated rings", lines: ["/OLD CHEMLIB***:HUCKEL/RUN"] },
+          { title: "Molecular Weight Table (MOLWT)", sub: "Chemical formula parser & molar mass", lines: ["/OLD CHEMLIB***:MOLWT/RUN"] }
+        ]
+      },
+      {
+        cat: "Engineering, Bio & Earth",
+        items: [
+          { title: "RLC Circuit Transient (RLC)", sub: "Damped RLC resonance & frequency response", lines: ["/OLD ENGINLIB***:RLC/RUN"] },
+          { title: "1D Heat Diffusion (HEAT1D)", sub: "Finite-difference thermal rod simulation", lines: ["/OLD ENGINLIB***:HEAT1D/RUN"] },
+          { title: "Cantilever Beam Deflection (BEAM)", sub: "Shear, moment & bending curve", lines: ["/OLD ENGINLIB***:BEAM/RUN"] },
+          { title: "SIR Epidemic Model (BIOLIB:SIR)", sub: "Susceptible-Infected-Recovered dynamics", lines: ["/OLD BIOLIB***:SIR/RUN"] },
+          { title: "Lotka-Volterra Predator-Prey", sub: "Oscillating ecological phase populations", lines: ["/OLD BIOLIB***:LOTKA/RUN"] },
+          { title: "Michaelis-Menten Kinetics (ENZYME)", sub: "Enzyme substrate saturation curve", lines: ["/OLD BIOLIB***:ENZYME/RUN"] },
+          { title: "Hardy-Weinberg Genetics (HARDYW)", sub: "Allele frequency & selection drift", lines: ["/OLD BIOLIB***:HARDYW/RUN"] },
+          { title: "Seismic P/S Wave Travel (SEISMO)", sub: "Epicenter distance & arrival-time table", lines: ["/OLD GEOLIB***:SEISMO/RUN"] },
+          { title: "Great-Circle Navigation (GRTCIRC)", sub: "Geodesic bearing & spherical distance", lines: ["/OLD GEOGLIB***:GRTCIRC/RUN"] }
+        ]
+      },
+      {
+        cat: "Economics, Social & Humanities",
+        items: [
+          { title: "Macroeconomic IS-LM Equilibrium", sub: "Fiscal & monetary policy multiplier curves", lines: ["/OLD ECONLIB***:ISLM/RUN"] },
+          { title: "Cobweb Price Dynamics (COBWEB)", sub: "Supply-demand oscillation & convergence", lines: ["/OLD ECONLIB***:COBWEB/RUN"] },
+          { title: "Limits to Growth World Model", sub: "Club of Rome / Forrester system dynamics", lines: ["/OLD SIMLIB***:WORLD/RUN"] },
+          { title: "Kiewit Terminal Queue Sim (QUEUE)", sub: "M/M/1 queueing & response-time study", lines: ["/OLD SIMLIB***:QUEUE/RUN"] },
+          { title: "Rescorla-Wagner Conditioning", sub: "Associative learning curve simulation", lines: ["/OLD PSYCHLIB***:RESWAG/RUN"] },
+          { title: "Signal Detection ROC (SIGDET)", sub: "Psychophysical d' sensitivity & bias", lines: ["/OLD PSYCHLIB***:SIGDET/RUN"] },
+          { title: "Stylometric Word Analysis (STYLOM)", sub: "Authorship frequency & sentence statistics", lines: ["/OLD LANGLIB***:STYLOM/RUN"] },
+          { title: "Boolean Truth Table Generator", sub: "Propositional logic tautology checker", lines: ["/OLD LANGLIB***:TRUTHTBL/RUN"] },
+          { title: "Teletype Block Banner (BANNER)", sub: "Giant ASCII poster printer", lines: ["/OLD TEXTLIB***:BANNER/RUN"] },
+          { title: "Key-Word-In-Context Index (KWIC)", sub: "1970s humanities concordance generator", lines: ["/OLD TEXTLIB***:KWIC/RUN"] },
+          { title: "DTSS RUNOFF Typesetter (RUNOFF)", sub: "Early text justification & pagination formatter", lines: ["/OLD TEXTLIB***:RUNOFF/RUN"] }
+        ]
+      },
+      {
+        cat: "Baker Library & Conferences",
+        items: [
+          { title: "Baker 1981 Time-Sharing Search", sub: "Query Baker Library BRS pilot & inspect record", lines: ["BAKER", "FIND SUBJECT TIME-SHARING", "FIND TITLE SYNTHESIZER", "DISPLAY LONG 1", "BYE"] },
+          { title: "Baker Kemeny & Kresge Browse", sub: "Search author KEMENY & browse Kresge library", lines: ["BAKER", "FIND AUTHOR KEMENY", "DISPLAY SHORT ALL", "BROWSE KRESGE", "BYE"] },
+          { title: "XCaliber Conference (CAMELOT)", sub: "1980 Kiewit multi-user conference & Arthurian room", lines: ["JOIN CAMELOT", "/WHO", "/SWORD", "/EXIT"] },
+          { title: "XCaliber Main Hall (KIEWIT)", sub: "Join KIEWIT room & check online participants", lines: ["JOIN KIEWIT", "/WHO", "/EXIT"] },
+          { title: "Join FANTASIE [Interactive]", sub: "Interactive 1980 DTSS fantasy conference room", lines: ["JOIN FANTASIE"] }
+        ]
+      },
+      {
+        cat: "Classic Games (Interactive)",
+        items: [
+          { title: "Super Star Trek [Interactive]", sub: "Classic Klingon sector combat in Dartmouth BASIC", lines: ["/OLD STARTREK***/RUN"] },
+          { title: "Colossal Cave Adventure [Interactive]", sub: "Crowther & Woods text adventure", lines: ["/OLD ADVENT***/RUN"] },
+          { title: "Hunt the Wumpus [Interactive]", sub: "Gregory Yob's 1973 dodecahedron cave hunt", lines: ["/OLD WUMPUS***/RUN"] },
+          { title: "ELIZA Therapist [Interactive]", sub: "Classic Rogerian pattern-matching script", lines: ["/OLD ELIZA***/RUN"] },
+          { title: "The Oregon Trail [Interactive]", sub: "1970s MECC frontier survival simulation", lines: ["/OLD OREGON***/RUN"] },
+          { title: "Hamurabi [Interactive]", sub: "Ancient Sumeria grain & land management", lines: ["/OLD HAMURABI***/RUN"] },
+          { title: "Conway's Game of Life [Interactive]", sub: "Cellular automaton patterns on Teletype", lines: ["/OLD LIFE***/RUN"] },
+          { title: "Dartmouth Football [Interactive]", sub: "Play-calling gridiron simulation", lines: ["/OLD FOOTBALL***/RUN"] },
+          { title: "Lunar Lander [Interactive]", sub: "Apollo descent fuel-burn challenge", lines: ["/OLD SIMLIB***:LUNAR79/RUN"] },
+          { title: "Civil War Strategy [Interactive]", sub: "Historical battle simulator", lines: ["/OLD CIVILW***/RUN"] }
+        ]
+      },
+      {
+        cat: "System, Shell & Easter Eggs",
+        items: [
+          { title: "EXPLAIN CAT Easter Egg", sub: "1980 DTSS manual p. 58 ASCII cat", lines: ["EXPLAIN CAT"] },
+          { title: "Kiewit System News (CCNEWS***)", sub: "October 1979 Kiewit Computation Center bulletin", lines: ["LIST CCNEWS***"] },
+          { title: "List Public Sublibraries (SUBLIBS***)", sub: "Directory of all 18 DTSS subject sublibraries", lines: ["LIST SUBLIBS***"] },
+          { title: "Browse Root & Sublibrary Catalogs", sub: "Inspect :DLIBRARY, DXPLIB***, and MUSLIB***", lines: ["CATALOG OF ***", "CATALOG OF DXPLIB***", "CATALOG OF MUSLIB***"] },
+          { title: "Live Write, EDIT RESEQUENCE & Run", sub: "Create BASIC program, renumber, list, and run", lines: ["NEW DEMO79", "10 PRINT \"DARTMOUTH TIME-SHARING 1979\"", "15 FOR I = 1 TO 6", "17 PRINT I; I*I; SQR(I)", "20 NEXT I", "30 END", "EDIT RESEQUENCE 100,10", "LIST", "RUN"] },
+          { title: "DTSS Desk Calculator (CALCULATE)", sub: "Evaluate math expressions directly at SIMON", lines: ["CALCULATE 2^10 + 355/113", "CALCULATE SIN(PI/4)^2 + COS(PI/4)^2"] },
+          { title: "Status, Users, Mail & Shared File", sub: "Inspect CRUs, mail, and Kemeny's *431887:HELLO", lines: ["STATUS", "USERS", "MAIL", "OLD *431887:HELLO", "LIST", "RUN"] }
+        ]
+      }
     ],
     ge265: [
-      { title: "Log On & Run 1965 BASIC PIE***", sub: "Original 1965 Dartmouth BASIC Rev. 1", lines: ["123456", "BASIC", "OLD", "PIE   ***", "LIST", "RUN"] },
-      { title: "Browse 1965 GE-265 Library (LIBCAT***)", sub: "36 preserved 1965 Dartmouth programs", lines: ["OLD", "LIBCAT***", "LIST"] },
-      { title: "1965 Dartmouth ALGOL (ALGHAN***)", sub: "1965 Dartmouth ALGOL compiler on GE-235 CPU", lines: ["SYSTEM", "ALGOL", "OLD", "ALGHAN***", "RUN"] },
-      { title: "1965 Sine Wave Teletype Plot (SINPLT***)", sub: "ASCII-art Teletype plot on GE-235", lines: ["SYSTEM", "BASIC", "OLD", "SINPLT***", "RUN"] }
+      {
+        cat: "Sign-On & 1965 Library",
+        items: [
+          { title: "Sign On & Run 1965 BASIC PIE***", sub: "Original 1965 Dartmouth BASIC Rev. 1", lines: ["123456", "BASIC", "OLD", "PIE   ***", "LIST", "RUN"], delayMs: 110 },
+          { title: "Quick Sign-On (123456 / BASIC)", sub: "Authenticate at USER NUMBER-- and enter BASIC", lines: ["123456", "BASIC"], delayMs: 110 },
+          { title: "Browse 1965 Library (LIBCAT***)", sub: "36 preserved 1965 Dartmouth programs on DSU-204", lines: ["OLD", "LIBCAT***", "LIST"], delayMs: 110 }
+        ]
+      },
+      {
+        cat: "1965 Dartmouth BASIC Rev. 1",
+        items: [
+          { title: "Sine Wave Teletype Plot (SINPLT***)", sub: "1965 ASCII-art curve on Model 33 Teletype", lines: ["SYSTEM", "BASIC", "OLD", "SINPLT***", "RUN"], delayMs: 110 },
+          { title: "Planetary Orbit (ORBIT ***)", sub: "1965 40-bit AAU orbital calculation", lines: ["SYSTEM", "BASIC", "OLD", "ORBIT ***", "RUN"], delayMs: 110 },
+          { title: "Monte Carlo Simulation (MONTE ***)", sub: "1965 random sampling in BASIC Rev. 1", lines: ["SYSTEM", "BASIC", "OLD", "MONTE ***", "RUN"], delayMs: 110 },
+          { title: "Markov Matrix Powers (MARKOV***)", sub: "Stochastic transition chains", lines: ["SYSTEM", "BASIC", "OLD", "MARKOV***", "RUN"], delayMs: 110 },
+          { title: "Gaussian Elimination (GAUSS ***)", sub: "Linear system solver on GE-235", lines: ["SYSTEM", "BASIC", "OLD", "GAUSS ***", "RUN"], delayMs: 110 },
+          { title: "Prime Numbers (PRIMES***)", sub: "1965 Dartmouth BASIC prime finder", lines: ["SYSTEM", "BASIC", "OLD", "PRIMES***", "RUN"], delayMs: 110 },
+          { title: "Newton-Raphson Roots (NEWTON***)", sub: "Iterative root-finding demonstration", lines: ["SYSTEM", "BASIC", "OLD", "NEWTON***", "RUN"], delayMs: 110 },
+          { title: "Simpson's Rule Integral (SIMPSN***)", sub: "Numerical quadrature in 1965 BASIC", lines: ["SYSTEM", "BASIC", "OLD", "SIMPSN***", "RUN"], delayMs: 110 },
+          { title: "Normal Distribution (NORMAL***)", sub: "Bell-curve probability table", lines: ["SYSTEM", "BASIC", "OLD", "NORMAL***", "RUN"], delayMs: 110 },
+          { title: "Mortgage Amortization (MORT  ***)", sub: "1965 financial compound schedule", lines: ["SYSTEM", "BASIC", "OLD", "MORT  ***", "RUN"], delayMs: 110 },
+          { title: "Descriptive Statistics (STATS ***)", sub: "Mean & standard deviation in BASIC Rev. 1", lines: ["SYSTEM", "BASIC", "OLD", "STATS ***", "RUN"], delayMs: 110 },
+          { title: "Quadratic Formula (QUAD  ***)", sub: "Real & complex root solver", lines: ["SYSTEM", "BASIC", "OLD", "QUAD  ***", "RUN"], delayMs: 110 }
+        ]
+      },
+      {
+        cat: "1965 Dartmouth ALGOL 60",
+        items: [
+          { title: "Towers of Hanoi (ALGHAN***)", sub: "Recursive 1965 Stephen Garland ALGOL compiler", lines: ["SYSTEM", "ALGOL", "OLD", "ALGHAN***", "RUN"], delayMs: 110 },
+          { title: "ALGOL Prime Sieve (ALGPRI***)", sub: "1965 Dartmouth ALGOL prime computation", lines: ["SYSTEM", "ALGOL", "OLD", "ALGPRI***", "RUN"], delayMs: 110 },
+          { title: "ALGOL Runge-Kutta (ALGRK4***)", sub: "4th-order ODE integration on 40-bit AAU", lines: ["SYSTEM", "ALGOL", "OLD", "ALGRK4***", "RUN"], delayMs: 110 },
+          { title: "ALGOL Matrix Ops (ALGMAT***)", sub: "2D array & matrix product in 1965 ALGOL", lines: ["SYSTEM", "ALGOL", "OLD", "ALGMAT***", "RUN"], delayMs: 110 },
+          { title: "ALGOL Integration (ALGINT***)", sub: "Numerical quadrature via ALGOL procedures", lines: ["SYSTEM", "ALGOL", "OLD", "ALGINT***", "RUN"], delayMs: 110 },
+          { title: "ALGOL Normal Curve (ALGNOR***)", sub: "Gaussian integral in 1965 ALGOL", lines: ["SYSTEM", "ALGOL", "OLD", "ALGNOR***", "RUN"], delayMs: 110 }
+        ]
+      },
+      {
+        cat: "1965 Classic Games (Interactive)",
+        items: [
+          { title: "1965 Lunar Lander [Interactive]", sub: "Manual thrust landing on GE-235", lines: ["SYSTEM", "BASIC", "OLD", "LUNAR ***", "RUN"], delayMs: 110 },
+          { title: "1965 Dartmouth Football [Interactive]", sub: "Original 1965 Teletype football game", lines: ["SYSTEM", "BASIC", "OLD", "FTBALL***", "RUN"], delayMs: 110 },
+          { title: "1965 Blackjack [Interactive]", sub: "Teletype twenty-one against the GE-235", lines: ["SYSTEM", "BASIC", "OLD", "BLKJCK***", "RUN"], delayMs: 110 },
+          { title: "1965 Battleship [Interactive]", sub: "Coordinate naval combat", lines: ["SYSTEM", "BASIC", "OLD", "BATTLE***", "RUN"], delayMs: 110 },
+          { title: "1965 Tic-Tac-Toe [Interactive]", sub: "Minimax Teletype opponent", lines: ["SYSTEM", "BASIC", "OLD", "TICTAC***", "RUN"], delayMs: 110 },
+          { title: "1965 Game of Nim [Interactive]", sub: "Classic binary-heap strategy game", lines: ["SYSTEM", "BASIC", "OLD", "NIM   ***", "RUN"], delayMs: 110 },
+          { title: "1965 Dice / Craps [Interactive]", sub: "Stochastic dice simulation", lines: ["SYSTEM", "BASIC", "OLD", "CRAPS ***", "RUN"], delayMs: 110 }
+        ]
+      }
     ]
   };
 
@@ -1026,13 +1190,13 @@
     }).catch(() => {});
   }
 
-  async function pasteLines(text) {
+  async function pasteLines(text, delayMs = 55) {
     const norm = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
     for (let i = 0; i < norm.length; i++) {
       const isLast = i === norm.length - 1;
       if (!isLast) {
         await sendText(norm[i] + "\r", false);
-        await new Promise(r => setTimeout(r, 55));
+        await new Promise(r => setTimeout(r, delayMs));
       } else if (norm[i]) {
         await sendText(norm[i], false);
       }
@@ -1187,16 +1351,22 @@
   function buildTourMenu() {
     const box = document.getElementById("tour-list");
     box.innerHTML = "";
-    (TOURS[state.system] || []).forEach(item => {
-      const b = document.createElement("button");
-      b.className = "tour-item";
-      b.innerHTML = `<div class="tour-title">${escapeHTML(item.title)}</div><div class="tour-sub">${escapeHTML(item.sub)}</div>`;
-      b.onclick = () => {
-        closePopovers();
-        pasteLines(item.lines.join("\n") + "\n");
-        termFocus.focus();
-      };
-      box.appendChild(b);
+    (TOURS[state.system] || []).forEach(group => {
+      const hdr = document.createElement("div");
+      hdr.className = "tour-cat-hdr";
+      hdr.textContent = group.cat;
+      box.appendChild(hdr);
+      group.items.forEach(item => {
+        const b = document.createElement("button");
+        b.className = "tour-item";
+        b.innerHTML = `<div class="tour-title">${escapeHTML(item.title)}</div><div class="tour-sub">${escapeHTML(item.sub)}</div>`;
+        b.onclick = () => {
+          closePopovers();
+          pasteLines(item.lines.join("\n") + "\n", item.delayMs || 55);
+          termFocus.focus();
+        };
+        box.appendChild(b);
+      });
     });
   }
 

@@ -250,15 +250,16 @@ final class PTYSession: ObservableObject {
         sendData(Data([0x04]))
     }
 
-    func runTour(_ action: TourAction) {
-        pasteText(action.lines.joined(separator: "\n") + "\n")
+    func runScript(_ script: ShowcaseScript) {
+        pasteText(script.lines.joined(separator: "\n") + "\n", lineDelayMs: script.lineDelayMs)
     }
 
-    func pasteText(_ text: String) {
+    func pasteText(_ text: String, lineDelayMs: UInt64 = 55) {
         let normalized = text
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
         let lines = normalized.components(separatedBy: "\n")
+        let delayNs = lineDelayMs * 1_000_000
         pasteTask?.cancel()
         pasteTask = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -267,7 +268,7 @@ final class PTYSession: ObservableObject {
                 let isLast = (idx == lines.count - 1)
                 if !isLast {
                     self.sendString(line + "\r")
-                    try? await Task.sleep(nanoseconds: 55_000_000)
+                    try? await Task.sleep(nanoseconds: delayNs)
                 } else if !line.isEmpty {
                     self.sendString(line)
                 }

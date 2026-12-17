@@ -96,6 +96,18 @@ struct DTSSTerminalApp: App {
                 }
                 .keyboardShortcut("-", modifiers: .command)
             }
+
+            CommandMenu("Scripts") {
+                ForEach(selectedSystem.scriptCategories) { category in
+                    Menu(category.title) {
+                        ForEach(category.scripts) { script in
+                            Button(script.isInteractive ? "\(script.title) [Interactive]" : script.title) {
+                                session.runScript(script)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

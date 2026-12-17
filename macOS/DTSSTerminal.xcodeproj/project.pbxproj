@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		194437D106DB53FA02D2725E /* TerminalBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3561C7E805A28BC6B87E00 /* TerminalBuffer.swift */; };
+		4A7A4458F4AFF0B23F2168AD /* ShowcaseScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453BEBBD3DCCA995872AEBB5 /* ShowcaseScripts.swift */; };
 		4C1E0248FD7C3D20A4ABDEF3 /* DTSSTerminalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 672CC79E4298A5531516AE45 /* DTSSTerminalApp.swift */; };
 		61F4229546FDDD7BA56C0A65 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ADE7F62BC460B70D5825A61 /* ContentView.swift */; };
 		7205A5C42EDCBF2B8BB2C9DD /* RetroAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3E27116F7E0DA61634AA13 /* RetroAudioEngine.swift */; };
@@ -22,6 +23,7 @@
 		03BDDB0E22AAAB89A54B5D4B /* TerminalScrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalScrollView.swift; sourceTree = "<group>"; };
 		048D6293EA7CD1293FDCC830 /* DTSSTerminal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DTSSTerminal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4014AEE533DC1DA69887E6C7 /* TerminalTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalTheme.swift; sourceTree = "<group>"; };
+		453BEBBD3DCCA995872AEBB5 /* ShowcaseScripts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowcaseScripts.swift; sourceTree = "<group>"; };
 		4ADE7F62BC460B70D5825A61 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		607D6B4CCAB0C26AECCD0D97 /* PTYSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PTYSession.swift; sourceTree = "<group>"; };
 		672CC79E4298A5531516AE45 /* DTSSTerminalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DTSSTerminalApp.swift; sourceTree = "<group>"; };
@@ -48,6 +50,7 @@
 				672CC79E4298A5531516AE45 /* DTSSTerminalApp.swift */,
 				607D6B4CCAB0C26AECCD0D97 /* PTYSession.swift */,
 				AC3E27116F7E0DA61634AA13 /* RetroAudioEngine.swift */,
+				453BEBBD3DCCA995872AEBB5 /* ShowcaseScripts.swift */,
 				6D3561C7E805A28BC6B87E00 /* TerminalBuffer.swift */,
 				A3E4F8DF7BD98764989C6B40 /* TerminalDisplayView.swift */,
 				03BDDB0E22AAAB89A54B5D4B /* TerminalScrollView.swift */,
@@ -158,6 +161,7 @@
 				4C1E0248FD7C3D20A4ABDEF3 /* DTSSTerminalApp.swift in Sources */,
 				D76FCF53ADC3674B8ECEC500 /* PTYSession.swift in Sources */,
 				7205A5C42EDCBF2B8BB2C9DD /* RetroAudioEngine.swift in Sources */,
+				4A7A4458F4AFF0B23F2168AD /* ShowcaseScripts.swift in Sources */,
 				194437D106DB53FA02D2725E /* TerminalBuffer.swift in Sources */,
 				A68CD3C37AE304B82947312C /* TerminalDisplayView.swift in Sources */,
 				78F91693951887314A1BBBE9 /* TerminalScrollView.swift in Sources */,
@@ -204,7 +208,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_DEBUG_DYLIB = NO;
@@ -221,7 +225,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Info.plist;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -284,7 +288,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_DEBUG_DYLIB = NO;
@@ -307,7 +311,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Info.plist;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
